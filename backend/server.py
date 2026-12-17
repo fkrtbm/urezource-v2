@@ -1,20 +1,18 @@
 """uRezource API entrypoint."""
+import asyncio
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from core import db, CORS_ORIGINS
-from routes import auth, verify, iap, guides, catalog, listings
-
-app = FastAPI(title="uRezource API")
-app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
-for r in (auth, verify, iap, guides, catalog, listings):
-    app.include_router(r.router, prefix="/api")
+from routes import auth, verify, iap, guides, catalog, listings, bookings, payouts, stripe_webhooks
 
 
-@app.on_event("startup")
-async def startup():
+async def _indexes() -> None:
     await db.users.create_index("email", unique=True)
     await db.users.create_index("id", unique=True)
+    await db.users.create_index("stripe_account_id", sparse=True)
     await db.password_resets.create_index("token_hash")
     await db.push_tokens.create_index("user_id")
     await db.signup_codes.create_index("user_id", unique=True)
@@ -29,7 +27,26 @@ async def startup():
     await db.guide_purchases.create_index([("user_id", 1), ("guide_id", 1)])
     await db.pro_reads.create_index([("guide_id", 1), ("reader_id", 1), ("month", 1)], unique=True)
     await db.author_earnings.create_index([("kind", 1), ("month", 1)])
+    await db.bookings.create_index("id", unique=True)
+    await db.bookings.create_index([("customer_id", 1), ("created_at", -1)])
+    await db.bookings.create_index([("provider_id", 1), ("created_at", -1)])
+    await db.bookings.create_index([("status", 1), ("release_at", 1)])
+    await db.bookings.create_index("charge_id", sparse=True)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await _indexes()
     await catalog.seed_catalog()
+    task = asyncio.create_task(bookings.maintenance_loop())   # runs in every instance; claims make repeats harmless
+    yield
+    task.cancel()
+
+
+app = FastAPI(title="uRezource API", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
+for r in (auth, verify, iap, guides, catalog, listings, bookings, payouts, stripe_webhooks):
+    app.include_router(r.router, prefix="/api")
 
 
 @app.get("/api/health")
