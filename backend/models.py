@@ -3,7 +3,9 @@ from __future__ import annotations
 
 from typing import Optional, List, Literal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
+
+from schools import is_consumer_domain
 
 Role = Literal["rezourcing", "rezourcer", "rezourceful"]
 
@@ -14,6 +16,13 @@ class SignupIn(BaseModel):
     display_name: str = Field(min_length=1, max_length=80)
     role_mode: Role = "rezourcer"
     age_confirmed: bool = False
+
+    @field_validator("email")
+    @classmethod
+    def school_email_only(cls, v):
+        if is_consumer_domain(str(v)):
+            raise ValueError("Use your school email (e.g. name@mail.utoronto.ca)")
+        return v
 
 
 class LoginIn(BaseModel):
