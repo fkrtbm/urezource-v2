@@ -6,6 +6,8 @@ import { AuthProvider, useAuth } from "@/lib/auth";
 import { Center } from "@/components/ui";
 import { colors } from "@/theme";
 
+const detailOptions = { headerShown: true, title: "", headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.text };
+
 function Gate() {
   const { user, loading, needsVerification } = useAuth();
   if (loading) return <Center><ActivityIndicator color={colors.accent} /></Center>;
@@ -20,10 +22,8 @@ function Gate() {
       </Stack.Protected>
       <Stack.Protected guard={signedIn && !needsVerification}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen
-          name="listing/[id]"
-          options={{ headerShown: true, title: "", headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.text }}
-        />
+        <Stack.Screen name="listing/[id]" options={detailOptions} />
+        <Stack.Screen name="booking/[id]" options={detailOptions} />
       </Stack.Protected>
     </Stack>
   );

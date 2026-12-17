@@ -45,3 +45,36 @@ export type Quote = {
   total_cents: number;
   rental_days: number | null;
 };
+
+export type BookingStatus =
+  | "requested" | "confirmed" | "paid" | "awaiting_release" | "releasing" | "completed"
+  | "declined" | "cancelled" | "cancelling" | "expired" | "refunded" | "disputed";
+
+export type Booking = {
+  id: string;
+  status: BookingStatus;
+  listing_id: string;
+  listing_title: string;
+  listing_type: "service" | "rental";
+  provider_id: string;
+  provider_name: string;
+  customer_id: string;
+  customer_name: string;
+  amount_cents: number;
+  tip_cents: number;
+  buyer_fee_cents: number;
+  seller_fee_cents: number;
+  protection_cents: number;
+  total_cents: number;
+  net_cents: number;
+  start_at: string;
+  start_date?: string | null;
+  end_date?: string | null;
+  rental_days?: number | null;
+  notes?: string | null;
+  cancellation_policy?: string | null;
+  pay_by?: string | null;
+  release_at?: string | null;
+  refunded_cents?: number;
+  payout_cents?: number;
+};
