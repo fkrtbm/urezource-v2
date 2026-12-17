@@ -64,7 +64,7 @@ async def guide_content(guide_id: str, viewer: Optional[dict] = Depends(get_opti
 @router.post("/guides/{guide_id}/purchase-intent")
 async def purchase_intent(guide_id: str, user: dict = Depends(get_current_user)):
     """Call before opening the store sheet; the webhook matches the store purchase to this intent."""
-    guide = await db.guides.find_one({"id": guide_id, "status": "published"}, {"_id": 0})
+    guide = await db.guides.find_one({"id": guide_id, "status": "published", "sales_paused": {"$ne": True}}, {"_id": 0})
     if not guide:
         raise HTTPException(404, "Guide not found")
     price = int(guide.get("price_cents") or 0)
