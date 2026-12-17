@@ -38,6 +38,7 @@ export default function MyGuides() {
     <Screen>
       <View style={{ paddingTop: 12 }}>
         <Button title="Write a guide" onPress={() => router.push("/guide/new")} />
+        <Button title="Earnings" onPress={() => router.push("/earnings")} variant="ghost" />
       </View>
       <ErrorText>{error}</ErrorText>
       {note ? <P muted>{note}</P> : null}
@@ -56,6 +57,7 @@ export default function MyGuides() {
               </View>
               <Text style={{ color: colors.text, fontSize: 16, fontWeight: "700" }}>{item.title}</Text>
               <Text style={{ color: colors.muted, marginTop: 4 }}>{item.purchases ?? 0} sold \u00b7 {item.bookmarks ?? 0} saves</Text>
+              <Button title="Edit" onPress={() => router.push({ pathname: "/guide/edit/[id]", params: { id: item.id } })} variant="ghost" />
               {deleting === item.id ? (
                 <>
                   <Button title="Yes, remove this guide" onPress={() => remove(item.id)} variant="danger" />

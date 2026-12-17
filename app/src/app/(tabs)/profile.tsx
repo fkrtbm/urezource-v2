@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { LEGAL } from "@/lib/config";
 import { Badge, Button, Card, ErrorText, Field, H1, P, Screen } from "@/components/ui";
+import { Stars } from "@/components/Stars";
 import { colors } from "@/theme";
 
 type Payouts = { connected: boolean; payouts_enabled: boolean; requirements_due: string[] };
@@ -57,6 +58,10 @@ export default function Profile() {
       </View>
       <P muted>{user.email}</P>
       {user.institution_name ? <P muted>{user.institution_name}</P> : null}
+      <Stars avg={user.rating_avg} count={user.rating_count} />
+      <Button title="View my public profile" onPress={() => router.push({ pathname: "/user/[id]", params: { id: user.id } })} variant="ghost" />
+      <Button title="Edit profile" onPress={() => router.push("/edit-profile")} variant="ghost" />
+      <Button title="Favorites" onPress={() => router.push("/favorites")} variant="ghost" />
 
       <Card>
         <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16, marginBottom: 4 }}>Sell on uRezource</Text>
@@ -64,6 +69,7 @@ export default function Profile() {
         <Button title="My listings" onPress={() => router.push("/my-listings")} variant="ghost" />
         <Button title="Write a guide" onPress={() => router.push("/guide/new")} variant="ghost" />
         <Button title="My guides" onPress={() => router.push("/my-guides")} variant="ghost" />
+        <Button title="Guide earnings" onPress={() => router.push("/earnings")} variant="ghost" />
       </Card>
 
       <Card>
@@ -87,7 +93,7 @@ export default function Profile() {
       {user.role === "admin" && (
         <Card>
           <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16, marginBottom: 4 }}>Admin</Text>
-          <Button title="Review reports" onPress={() => router.push("/admin/reports")} variant="ghost" />
+          <Button title="Admin tools" onPress={() => router.push("/admin")} variant="ghost" />
         </Card>
       )}
 

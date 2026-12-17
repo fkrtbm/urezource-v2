@@ -9,6 +9,7 @@ import { Center } from "@/components/ui";
 import { colors } from "@/theme";
 
 const detailOptions = { headerShown: true, title: "", headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.text };
+const titled = (title: string) => ({ ...detailOptions, title });
 
 function Gate() {
   const { user, loading, needsVerification } = useAuth();
@@ -27,6 +28,9 @@ function Gate() {
   const signedIn = !!user;
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+      <Stack.Screen name="reset-password" />
+      <Stack.Screen name="terms" options={titled("Terms of Use")} />
+      <Stack.Screen name="privacy" options={titled("Privacy Policy")} />
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
@@ -37,15 +41,24 @@ function Gate() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="listing/new" options={detailOptions} />
         <Stack.Screen name="listing/[id]" options={detailOptions} />
+        <Stack.Screen name="listing/edit/[id]" options={titled("Edit listing")} />
         <Stack.Screen name="booking/[id]" options={detailOptions} />
         <Stack.Screen name="conversation/[id]" options={detailOptions} />
+        <Stack.Screen name="user/[id]" options={detailOptions} />
         <Stack.Screen name="guide/new" options={detailOptions} />
         <Stack.Screen name="guide/[id]" options={detailOptions} />
-        <Stack.Screen name="my-guides" options={{ ...detailOptions, title: "My guides" }} />
-        <Stack.Screen name="pro" options={{ ...detailOptions, title: "uRezource Pro" }} />
-        <Stack.Screen name="my-listings" options={{ ...detailOptions, title: "My listings" }} />
-        <Stack.Screen name="blocked-users" options={{ ...detailOptions, title: "Blocked users" }} />
-        <Stack.Screen name="admin/reports" options={{ ...detailOptions, title: "Reports" }} />
+        <Stack.Screen name="guide/edit/[id]" options={titled("Edit guide")} />
+        <Stack.Screen name="my-guides" options={titled("My guides")} />
+        <Stack.Screen name="my-listings" options={titled("My listings")} />
+        <Stack.Screen name="pro" options={titled("uRezource Pro")} />
+        <Stack.Screen name="favorites" options={titled("Favorites")} />
+        <Stack.Screen name="earnings" options={titled("Earnings")} />
+        <Stack.Screen name="edit-profile" options={titled("Edit profile")} />
+        <Stack.Screen name="blocked-users" options={titled("Blocked users")} />
+        <Stack.Screen name="admin/index" options={titled("Admin")} />
+        <Stack.Screen name="admin/reports" options={titled("Reports")} />
+        <Stack.Screen name="admin/schools" options={titled("School verification")} />
+        <Stack.Screen name="admin/disputes" options={titled("Disputes")} />
       </Stack.Protected>
     </Stack>
   );
