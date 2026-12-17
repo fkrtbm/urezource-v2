@@ -1,0 +1,91 @@
+import React, { useEffect, useState } from "react";
+import { Linking, Text, View } from "react-native";
+import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { LEGAL } from "@/lib/config";
+import { Badge, Button, Card, ErrorText, Field, H1, P, Screen } from "@/components/ui";
+import { colors } from "@/theme";
+
+type Payouts = { connected: boolean; payouts_enabled: boolean; requirements_due: string[] };
+
+export default function Profile() {
+  const { user, signOut, deleteAccount } = useAuth();
+  const [payouts, setPayouts] = useState<Payouts | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [password, setPassword] = useState("");
+
+  useEffect(() => {
+    api<Payouts>("/payouts/status").then(setPayouts).catch(() => {});
+  }, []);
+
+  async function setupPayouts() {
+    setError("");
+    setBusy(true);
+    try {
+      const { url } = await api<{ url: string }>("/payouts/onboard", { method: "POST", body: {} });
+      await Linking.openURL(url);
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove() {
+    setError("");
+    setBusy(true);
+    try {
+      await deleteAccount(password);
+    } catch (e: any) {
+      setError(e.message);
+      setBusy(false);
+    }
+  }
+
+  if (!user) return null;
+  return (
+    <Screen scroll>
+      <H1>{user.display_name}</H1>
+      <View style={{ flexDirection: "row", marginBottom: 8 }}>
+        {user.verified_school && <Badge label="Verified student" />}
+        {user.subscription_tier === "pro" && <Badge label="Pro" />}
+      </View>
+      <P muted>{user.email}</P>
+      {user.institution_name ? <P muted>{user.institution_name}</P> : null}
+
+      <Card>
+        <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16, marginBottom: 4 }}>Get paid</Text>
+        {payouts?.payouts_enabled ? (
+          <P muted>Your payouts are set up. Earnings go to your bank through Stripe.</P>
+        ) : (
+          <>
+            <P muted>Connect a bank account with Stripe to sell services, rentals and paid guides.</P>
+            <Button title={payouts?.connected ? "Finish payout setup" : "Set up payouts"} onPress={setupPayouts} loading={busy} />
+          </>
+        )}
+      </Card>
+
+      <ErrorText>{error}</ErrorText>
+      <Button title="Terms" onPress={() => Linking.openURL(LEGAL.terms)} variant="ghost" />
+      <Button title="Privacy policy" onPress={() => Linking.openURL(LEGAL.privacy)} variant="ghost" />
+      <Button title="Contact support" onPress={() => Linking.openURL(LEGAL.support)} variant="ghost" />
+      <Button title="Log out" onPress={signOut} variant="ghost" />
+
+      <View style={{ marginTop: 28 }}>
+        {confirmDelete ? (
+          <Card>
+            <Text style={{ color: colors.text, fontWeight: "700", marginBottom: 6 }}>Delete your account?</Text>
+            <P muted>This removes your profile and listings. Bookings in progress should be finished or cancelled first. It can't be undone.</P>
+            <Field label="Enter your password to confirm" value={password} onChangeText={setPassword} secureTextEntry />
+            <Button title="Delete my account" onPress={remove} loading={busy} disabled={!password} variant="danger" />
+            <Button title="Keep my account" onPress={() => { setConfirmDelete(false); setPassword(""); }} variant="ghost" />
+          </Card>
+        ) : (
+          <Button title="Delete account" onPress={() => setConfirmDelete(true)} variant="ghost" />
+        )}
+      </View>
+    </Screen>
+  );
+}

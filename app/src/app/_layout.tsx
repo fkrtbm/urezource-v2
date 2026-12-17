@@ -1,0 +1,39 @@
+import React from "react";
+import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { ActivityIndicator } from "react-native";
+import { AuthProvider, useAuth } from "@/lib/auth";
+import { Center } from "@/components/ui";
+import { colors } from "@/theme";
+
+function Gate() {
+  const { user, loading, needsVerification } = useAuth();
+  if (loading) return <Center><ActivityIndicator color={colors.accent} /></Center>;
+  const signedIn = !!user;
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+      <Stack.Protected guard={signedIn && needsVerification}>
+        <Stack.Screen name="verify" />
+      </Stack.Protected>
+      <Stack.Protected guard={signedIn && !needsVerification}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen
+          name="listing/[id]"
+          options={{ headerShown: true, title: "", headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.text }}
+        />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <AuthProvider>
+      <StatusBar style="light" />
+      <Gate />
+    </AuthProvider>
+  );
+}
