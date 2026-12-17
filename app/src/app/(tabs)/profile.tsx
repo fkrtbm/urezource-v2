@@ -47,12 +47,13 @@ export default function Profile() {
   }
 
   if (!user) return null;
+  const isPro = user.subscription_tier === "pro" && (user.subscription_status === "active" || user.subscription_status === "trialing");
   return (
     <Screen scroll>
       <H1>{user.display_name}</H1>
       <View style={{ flexDirection: "row", marginBottom: 8 }}>
         {user.verified_school && <Badge label="Verified student" />}
-        {user.subscription_tier === "pro" && <Badge label="Pro" />}
+        {isPro && <Badge label="Pro" />}
       </View>
       <P muted>{user.email}</P>
       {user.institution_name ? <P muted>{user.institution_name}</P> : null}
@@ -61,6 +62,14 @@ export default function Profile() {
         <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16, marginBottom: 4 }}>Sell on uRezource</Text>
         <Button title="Create a listing" onPress={() => router.push("/listing/new")} />
         <Button title="My listings" onPress={() => router.push("/my-listings")} variant="ghost" />
+        <Button title="Write a guide" onPress={() => router.push("/guide/new")} variant="ghost" />
+        <Button title="My guides" onPress={() => router.push("/my-guides")} variant="ghost" />
+      </Card>
+
+      <Card>
+        <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16, marginBottom: 4 }}>uRezource Pro</Text>
+        <P muted>{isPro ? "You're a Pro member." : "A lower seller fee and the Pro guide library."}</P>
+        <Button title={isPro ? "Manage Pro" : "See Pro"} onPress={() => router.push("/pro")} variant={isPro ? "ghost" : "primary"} />
       </Card>
 
       <Card>
@@ -69,7 +78,7 @@ export default function Profile() {
           <P muted>Your payouts are set up. Earnings go to your bank through Stripe.</P>
         ) : (
           <>
-            <P muted>Connect a bank account with Stripe to sell services, rentals and paid guides.</P>
+            <P muted>Connect a bank account with Stripe to sell services and rentals.</P>
             <Button title={payouts?.connected ? "Finish payout setup" : "Set up payouts"} onPress={setupPayouts} loading={busy} />
           </>
         )}

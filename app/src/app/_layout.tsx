@@ -25,6 +25,10 @@ function Gate() {
         <Stack.Screen name="listing/new" options={detailOptions} />
         <Stack.Screen name="listing/[id]" options={detailOptions} />
         <Stack.Screen name="booking/[id]" options={detailOptions} />
+        <Stack.Screen name="guide/new" options={detailOptions} />
+        <Stack.Screen name="guide/[id]" options={detailOptions} />
+        <Stack.Screen name="my-guides" options={{ ...detailOptions, title: "My guides" }} />
+        <Stack.Screen name="pro" options={{ ...detailOptions, title: "uRezource Pro" }} />
         <Stack.Screen name="my-listings" options={{ ...detailOptions, title: "My listings" }} />
       </Stack.Protected>
     </Stack>

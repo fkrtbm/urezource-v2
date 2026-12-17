@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api, setAuthToken, setUnauthorizedHandler } from "./api";
 import { readToken, writeToken } from "./storage";
+import { loginPurchases, logoutPurchases } from "./purchases";
 import type { User } from "./types";
 
 type AuthResponse = { access_token: string; user: User };
@@ -13,6 +14,7 @@ type Ctx = {
   signUp: (p: { email: string; password: string; display_name: string }) => Promise<void>;
   applyAuth: (r: AuthResponse) => Promise<void>;
   setUser: (u: User) => void;
+  refreshUser: () => Promise<User>;
   signOut: () => Promise<void>;
   deleteAccount: (password: string) => Promise<void>;
 };
@@ -26,6 +28,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const clear = useCallback(async () => {
     setAuthToken(null);
     await writeToken(null);
+    void logoutPurchases();
     setUser(null);
   }, []);
 
@@ -53,6 +56,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => setUnauthorizedHandler(null);
   }, [clear]);
 
+  const userId = user?.id;
+  useEffect(() => {
+    if (userId) loginPurchases(userId).catch(() => {});
+  }, [userId]);
+
   const value = useMemo<Ctx>(() => ({
     user,
     loading,
@@ -61,6 +69,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     signUp: async (p) => applyAuth(await api<AuthResponse>("/auth/signup", { body: { ...p, age_confirmed: true } })),
     applyAuth,
     setUser,
+    refreshUser: async () => {
+      const u = await api<User>("/auth/me");
+      setUser(u);
+      return u;
+    },
     signOut: clear,
     deleteAccount: async (password) => {
       await api("/auth/me", { method: "DELETE", body: { password } });
