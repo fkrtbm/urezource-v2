@@ -5,19 +5,24 @@
     "scheme": "urezource",
     "version": "1.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
+    "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "ca.urezource.app",
       "appleTeamId": "RKZ6ZKM224",
       "supportsTablet": false,
       "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
     },
-    "android": { "package": "ca.urezource.app" },
+    "android": {
+      "package": "ca.urezource.app",
+      "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "backgroundColor": "#000000" }
+    },
     "web": { "bundler": "metro", "output": "single" },
     "plugins": [
       "expo-router",
       "expo-secure-store",
       "expo-notifications",
+      ["expo-splash-screen", { "image": "./assets/splash-icon.png", "imageWidth": 200, "backgroundColor": "#000000" }],
       ["expo-image-picker", { "photosPermission": "Allow uRezource to use your photos for listings." }],
       ["@stripe/stripe-react-native", { "merchantIdentifier": "merchant.ca.urezource", "enableGooglePay": true }]
     ]

@@ -8,16 +8,19 @@ One codebase for iOS, Android and web. Routes live in `src/app` (Expo Router).
 cd app
 npm install
 # Packages that must match the Expo SDK version:
-npx expo install expo-secure-store expo-status-bar expo-linking expo-constants expo-web-browser expo-notifications expo-image-picker react-native-screens react-native-safe-area-context @stripe/stripe-react-native
+npx expo install expo-secure-store expo-status-bar expo-linking expo-constants expo-web-browser expo-notifications expo-image-picker expo-splash-screen react-native-screens react-native-safe-area-context @stripe/stripe-react-native
 # Web card form:
 npm install @stripe/stripe-js @stripe/react-stripe-js
 npx expo install --fix
+python3 scripts/make-placeholder-assets.py   # placeholder icons; replace with real artwork later
 cp .env.example .env     # set EXPO_PUBLIC_BACKEND_URL
 npx expo start
 ```
 
 On a real phone, `localhost` points at the phone, so set `EXPO_PUBLIC_BACKEND_URL` to your computer's LAN address
 (for example `http://192.168.1.20:8000`) or to your deployed API.
+
+To put the app on TestFlight, follow `docs/TESTFLIGHT.md`.
 
 ## Payments
 
@@ -46,5 +49,3 @@ Browsers also need a CORS policy on the bucket, or uploads from the web build fa
   }
 ]
 ```
-
-Add `icon`, `splash` and `adaptiveIcon` images to `app.json` before submitting to the stores.
