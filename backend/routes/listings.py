@@ -13,6 +13,7 @@ from core import (
 )
 from moderation import moderate_listing
 from trust import blocked_ids, is_limited, listing_asks_offapp, guard_text, NEW_MAX_LISTINGS
+from photo_urls import check_photos
 
 router = APIRouter(tags=["listings"])
 
@@ -186,6 +187,7 @@ async def similar_listings(listing_id: str, limit: int = 8, viewer: Optional[dic
 async def create_listing(body: ListingIn, user: dict = Depends(get_current_user)):
     await guard_text(user["id"], "listing", body.title, body.description,
                      " ".join(p.name + " " + p.description for p in body.packages), " ".join(body.questions))
+    check_photos(body.photos)
     if not await db.categories.find_one({"slug": body.category_slug, "listing_type": body.listing_type, "enabled": True}):
         raise HTTPException(400, "Pick a category that matches the listing type")
     if is_limited(user):
@@ -218,6 +220,8 @@ async def update_listing(listing_id: str, body: ListingUpdateIn, user: dict = De
     listing = await _owned_listing(listing_id, user)
     updates = {k: v for k, v in body.model_dump().items() if v is not None}
     await guard_text(user["id"], "listing", updates.get("title"), updates.get("description"))
+    if body.photos is not None:
+        check_photos(body.photos)
     if "status" in updates and listing.get("status") in ("held", "pending_payouts"):
         updates.pop("status")  # held listings are released only by admins; setup drafts go live when payouts are ready
     if updates.get("status") == "active" and needs_payout_setup(user, updates.get("price_cents", listing.get("price_cents", 0))):

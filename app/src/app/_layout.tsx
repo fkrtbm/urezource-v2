@@ -22,8 +22,10 @@ function Gate() {
       </Stack.Protected>
       <Stack.Protected guard={signedIn && !needsVerification}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="listing/new" options={detailOptions} />
         <Stack.Screen name="listing/[id]" options={detailOptions} />
         <Stack.Screen name="booking/[id]" options={detailOptions} />
+        <Stack.Screen name="my-listings" options={{ ...detailOptions, title: "My listings" }} />
       </Stack.Protected>
     </Stack>
   );

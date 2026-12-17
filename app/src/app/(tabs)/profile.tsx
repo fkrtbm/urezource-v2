@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useRouter } from "expo-router";
 import { Linking, Text, View } from "react-native";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -9,6 +10,7 @@ import { colors } from "@/theme";
 type Payouts = { connected: boolean; payouts_enabled: boolean; requirements_due: string[] };
 
 export default function Profile() {
+  const router = useRouter();
   const { user, signOut, deleteAccount } = useAuth();
   const [payouts, setPayouts] = useState<Payouts | null>(null);
   const [error, setError] = useState("");
@@ -54,6 +56,12 @@ export default function Profile() {
       </View>
       <P muted>{user.email}</P>
       {user.institution_name ? <P muted>{user.institution_name}</P> : null}
+
+      <Card>
+        <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16, marginBottom: 4 }}>Sell on uRezource</Text>
+        <Button title="Create a listing" onPress={() => router.push("/listing/new")} />
+        <Button title="My listings" onPress={() => router.push("/my-listings")} variant="ghost" />
+      </Card>
 
       <Card>
         <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16, marginBottom: 4 }}>Get paid</Text>
