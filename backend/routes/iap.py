@@ -164,7 +164,9 @@ async def revenuecat_webhook(request: Request):
 
 @router.post("/admin/pro-pool/{month}")
 async def close_pro_pool(month: str, admin: dict = Depends(require_admin)):
-    """Close a month (YYYY-MM): pool = share of Pro proceeds, split by unique Pro readers per Guide."""
+    """Close a month (YYYY-MM): pool = share of Pro proceeds, split by unique Pro readers per Guide.
+
+    Each ledger entry carries its own `fee_bps` when it was not paid through an app store (website payments)."""
     try:
         start = datetime.strptime(month, "%Y-%m").replace(tzinfo=timezone.utc)
     except ValueError:
@@ -177,12 +179,11 @@ async def close_pro_pool(month: str, admin: dict = Depends(require_admin)):
     reads = {}
     async for r in db.pro_reads.find({"month": month}, {"_id": 0}):
         reads.setdefault(r["guide_id"], {"n": 0, "authors": r["author_ids"]})["n"] += 1
-    gross_by_cur: dict[str, int] = {}
+    pool_by_cur: dict[str, int] = {}
     async for e in db.iap_ledger.find({"kind": "pro", "at": {"$gte": start, "$lt": end}}, {"_id": 0}):
-        gross_by_cur[e["currency"]] = gross_by_cur.get(e["currency"], 0) + int(e["gross_cents"])
+        pool_by_cur[e["currency"]] = pool_by_cur.get(e["currency"], 0) + pro_pool_cents(int(e["gross_cents"]), e.get("fee_bps"))
     paid = []
-    for cur, gross in gross_by_cur.items():
-        pool = pro_pool_cents(gross)
+    for cur, pool in pool_by_cur.items():
         per_guide = distribute_pool(pool, {g: v["n"] for g, v in reads.items()})
         for gid, cents in per_guide.items():
             for author_id, share in equal_shares(cents, reads[gid]["authors"]).items():
@@ -191,4 +192,4 @@ async def close_pro_pool(month: str, admin: dict = Depends(require_admin)):
                            "cents": share, "currency": cur, "status": "pending_payout", "created_at": now()}
                     await db.author_earnings.insert_one(doc)
                     paid.append({k: doc[k] for k in ("guide_id", "author_id", "cents", "currency")})
-    return {"month": month, "pools": {c: pro_pool_cents(g) for c, g in gross_by_cur.items()}, "payouts": paid}
+    return {"month": month, "pools": pool_by_cur, "payouts": paid}
