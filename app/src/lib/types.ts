@@ -11,6 +11,22 @@ export type User = {
   payouts_enabled?: boolean;
   subscription_tier?: string | null;
   subscription_status?: string | null;
+  subscription_source?: string | null;
+  cancel_at_period_end?: boolean;
+  bio?: string;
+  offer?: string;
+  skills?: string[];
+  rating_avg?: number;
+  rating_count?: number;
+};
+
+export type Review = {
+  id: string;
+  rating: number;
+  comment?: string | null;
+  reviewer_name: string;
+  listing_title?: string;
+  created_at: string;
 };
 
 export type Package = { tier: "basic" | "standard" | "premium"; name: string; price_cents: number; description?: string };

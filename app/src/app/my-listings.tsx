@@ -63,6 +63,7 @@ export default function MyListings() {
                 {money(item.price_cents)}{item.listing_type === "rental" && item.price_cents > 0 ? " / day" : ""}
               </Text>
               {item.status === "pending_payouts" && <P muted style={{ marginTop: 6 }}>Hidden until your payout setup is finished.</P>}
+              <Button title="Edit" onPress={() => router.push({ pathname: "/listing/edit/[id]", params: { id: item.id } })} variant="ghost" />
               {(item.status === "active" || item.status === "paused") && (
                 <Button
                   title={item.status === "active" ? "Pause" : "Resume"}

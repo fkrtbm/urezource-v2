@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth";
 import type { Listing, Quote } from "@/lib/types";
 import { isDate, localToIso, money } from "@/lib/format";
 import { ReportBlock } from "@/components/ReportBlock";
+import { Stars } from "@/components/Stars";
 import { Badge, Button, Card, Chip, ErrorText, Field, H1, P, Screen } from "@/components/ui";
 import { colors } from "@/theme";
 
@@ -23,14 +24,17 @@ export default function ListingDetail() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     api<Listing>(`/listings/${id}`).then(setListing).catch((e) => setError(e.message));
+    api<{ ids: string[] }>("/favorites/ids").then((r) => setSaved(r.ids.includes(id))).catch(() => {});
   }, [id]);
 
   if (!listing) return <Screen>{error ? <ErrorText>{error}</ErrorText> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />}</Screen>;
 
   const isRental = listing.listing_type === "rental";
+  const isOwner = user?.id === listing.provider_id;
   const scheduledIso = localToIso(when);
   const ready = isRental ? isDate(start) && isDate(end) : !!scheduledIso;
   const params = () => ({
@@ -75,6 +79,16 @@ export default function ListingDetail() {
     }
   }
 
+  async function toggleSaved() {
+    setError("");
+    try {
+      const r = await api<{ favorited: boolean }>(`/favorites/${listing!.id}`, { method: "POST", body: {} });
+      setSaved(r.favorited);
+    } catch (e: any) {
+      setError(e.message);
+    }
+  }
+
   return (
     <Screen scroll>
       <View style={{ flexDirection: "row", marginBottom: 8 }}>
@@ -82,13 +96,22 @@ export default function ListingDetail() {
         {listing.provider_verified && <Badge label="Verified student" />}
       </View>
       <H1>{listing.title}</H1>
-      <Text style={{ color: colors.muted, marginBottom: 12 }}>
+      <Text style={{ color: colors.muted, marginBottom: 4 }}>
         {listing.provider_name}{listing.institution_name ? ` \u00b7 ${listing.institution_name}` : ""}
       </Text>
+      <Stars avg={listing.rating_avg} count={listing.rating_count} />
       <P>{listing.description}</P>
       {listing.location ? <P muted>Where: {listing.location}</P> : null}
       <P muted>Cancellation: {listing.cancellation_policy ?? "flexible"}</P>
-      {user && user.id !== listing.provider_id && <Button title="Message seller" onPress={messageSeller} variant="ghost" />}
+      {isOwner ? (
+        <Button title="Edit listing" onPress={() => router.push({ pathname: "/listing/edit/[id]", params: { id: listing.id } })} variant="ghost" />
+      ) : (
+        <>
+          <Button title={saved ? "Saved" : "Save"} onPress={toggleSaved} variant="ghost" />
+          <Button title="View seller" onPress={() => router.push({ pathname: "/user/[id]", params: { id: listing.provider_id } })} variant="ghost" />
+          <Button title="Message seller" onPress={messageSeller} variant="ghost" />
+        </>
+      )}
 
       {done ? (
         <Card>
@@ -125,12 +148,12 @@ export default function ListingDetail() {
               <P muted>Your payment is held by uRezource until the booking is complete.</P>
             </Card>
           )}
-          <Button title="See total" onPress={getQuote} loading={busy && !quote} disabled={!ready} variant="ghost" />
-          <Button title="Send request" onPress={request} loading={busy && !!quote} disabled={!ready || !quote} />
+          <Button title="See total" onPress={getQuote} loading={busy && !quote} disabled={!ready || isOwner} variant="ghost" />
+          <Button title="Send request" onPress={request} loading={busy && !!quote} disabled={!ready || !quote || isOwner} />
         </View>
       )}
 
-      {user && user.id !== listing.provider_id && (
+      {user && !isOwner && (
         <ReportBlock targetType="listing" targetId={listing.id} subjectUserId={listing.provider_id} />
       )}
     </Screen>

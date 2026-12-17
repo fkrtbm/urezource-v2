@@ -2,5 +2,5 @@
 export function appPath(link?: string | null): string | null {
   if (!link) return null;
   const p = link.replace(/^\/\(app\)/, "").replace(/^\/bookings\//, "/booking/");
-  return /^\/(guide|listing|booking|conversation)\/[^/]+$/.test(p) ? p : null;
+  return /^\/(guide|listing|booking|conversation|user)\/[^/]+$/.test(p) ? p : null;
 }

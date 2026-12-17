@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { ActivityIndicator, Text, View } from "react-native";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import type { Booking } from "@/lib/types";
+import type { Booking, Review } from "@/lib/types";
 import { money } from "@/lib/format";
 import { statusLabel, whenText } from "@/lib/bookingText";
 import PayBooking from "@/components/PayBooking";
+import { ReportBlock } from "@/components/ReportBlock";
 import { Badge, Button, Card, Chip, ErrorText, Field, H1, P, Screen } from "@/components/ui";
 import { colors } from "@/theme";
 
@@ -22,6 +23,7 @@ type PayInfo = { clientSecret: string; publishableKey: string; total: number };
 
 export default function BookingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
   const { user } = useAuth();
   const [b, setB] = useState<Booking | null>(null);
   const [error, setError] = useState("");
@@ -32,6 +34,9 @@ export default function BookingScreen() {
   const [reporting, setReporting] = useState(false);
   const [reason, setReason] = useState("");
   const [note, setNote] = useState("");
+  const [review, setReview] = useState<Review | null | undefined>(undefined);
+  const [stars, setStars] = useState(0);
+  const [comment, setComment] = useState("");
 
   const load = useCallback(async () => {
     const nb = await api<Booking>(`/bookings/${id}`);
@@ -40,6 +45,12 @@ export default function BookingScreen() {
   }, [id]);
 
   useEffect(() => { load().catch((e) => setError(e.message)); }, [load]);
+
+  const completed = b?.status === "completed";
+  useEffect(() => {
+    if (!completed) return;
+    api<{ review: Review | null }>(`/bookings/${id}/review`).then((r) => setReview(r.review)).catch(() => setReview(null));
+  }, [completed, id]);
 
   async function act(path: string, body?: object) {
     setError("");
@@ -88,9 +99,33 @@ export default function BookingScreen() {
     }
   }
 
+  async function submitReview() {
+    setError("");
+    setBusy(true);
+    try {
+      setReview(await api<Review>(`/bookings/${id}/review`, { body: { rating: stars, comment: comment.trim() || undefined } }));
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function messageOther() {
+    if (!b || !user) return;
+    setError("");
+    try {
+      const c = await api<{ id: string }>("/conversations", { body: { recipient_id: user.id === b.provider_id ? b.customer_id : b.provider_id } });
+      router.push({ pathname: "/conversation/[id]", params: { id: c.id } });
+    } catch (e: any) {
+      setError(e.message);
+    }
+  }
+
   if (!b || !user) return <Screen>{error ? <ErrorText>{error}</ErrorText> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />}</Screen>;
 
   const asProvider = user.id === b.provider_id;
+  const otherId = asProvider ? b.customer_id : b.provider_id;
   const started = new Date(b.start_at).getTime() <= Date.now();
   const other = asProvider ? b.customer_name : b.provider_name;
   const st = b.status;
@@ -102,6 +137,7 @@ export default function BookingScreen() {
       <Text style={{ color: colors.muted, marginBottom: 4 }}>{asProvider ? "Customer" : "Seller"}: {other}</Text>
       <Text style={{ color: colors.muted, marginBottom: 12 }}>{whenText(b)}</Text>
       {b.notes ? <P muted>Notes: {b.notes}</P> : null}
+      <Button title={`Message ${other}`} onPress={messageOther} variant="ghost" />
 
       {b.amount_cents > 0 && (
         <Card>
@@ -204,6 +240,28 @@ export default function BookingScreen() {
 
       {st === "completed" && <P muted>{asProvider ? `Paid out ${money(b.payout_cents ?? b.net_cents)}.` : "This booking is complete."}</P>}
       {st === "refunded" && <P muted>Refunded {money(b.refunded_cents ?? b.total_cents)}.</P>}
+
+      {/* Reviews */}
+      {completed && review && (
+        <Card>
+          <Text style={{ color: colors.text, fontWeight: "700" }}>
+            {asProvider ? `${review.reviewer_name} rated you` : "Your review"}: {"\u2605".repeat(review.rating)}{"\u2606".repeat(5 - review.rating)}
+          </Text>
+          {review.comment ? <Text style={{ color: colors.text, marginTop: 4 }}>{review.comment}</Text> : null}
+        </Card>
+      )}
+      {completed && review === null && !asProvider && (
+        <Card>
+          <Text style={{ color: colors.text, fontWeight: "700", marginBottom: 8 }}>How was it?</Text>
+          <View style={{ flexDirection: "row", marginBottom: 8 }}>
+            {[1, 2, 3, 4, 5].map((n) => <Chip key={n} label={`${n}\u2605`} active={stars === n} onPress={() => setStars(n)} />)}
+          </View>
+          <Field label="Comment (optional)" value={comment} onChangeText={setComment} multiline maxLength={1000} />
+          <Button title="Submit review" onPress={submitReview} loading={busy} disabled={!stars} />
+        </Card>
+      )}
+
+      <ReportBlock targetType="booking" targetId={b.id} subjectUserId={otherId} />
     </Screen>
   );
 }

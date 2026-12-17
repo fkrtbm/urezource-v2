@@ -12,7 +12,7 @@ export type Guide = {
   pro_library?: boolean;
   author_id: string;
   author_name: string;
-  co_authors?: { id: string; display_name: string }[];
+  co_authors?: { id: string; display_name: string; email?: string }[];
   tags?: string[];
   institution_name?: string | null;
   access?: "free" | "author" | "purchased" | "pro" | null;
