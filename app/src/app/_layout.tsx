@@ -30,6 +30,8 @@ function Gate() {
         <Stack.Screen name="my-guides" options={{ ...detailOptions, title: "My guides" }} />
         <Stack.Screen name="pro" options={{ ...detailOptions, title: "uRezource Pro" }} />
         <Stack.Screen name="my-listings" options={{ ...detailOptions, title: "My listings" }} />
+        <Stack.Screen name="blocked-users" options={{ ...detailOptions, title: "Blocked users" }} />
+        <Stack.Screen name="admin/reports" options={{ ...detailOptions, title: "Reports" }} />
       </Stack.Protected>
     </Stack>
   );

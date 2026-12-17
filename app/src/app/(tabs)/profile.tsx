@@ -84,7 +84,15 @@ export default function Profile() {
         )}
       </Card>
 
+      {user.role === "admin" && (
+        <Card>
+          <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16, marginBottom: 4 }}>Admin</Text>
+          <Button title="Review reports" onPress={() => router.push("/admin/reports")} variant="ghost" />
+        </Card>
+      )}
+
       <ErrorText>{error}</ErrorText>
+      <Button title="Blocked users" onPress={() => router.push("/blocked-users")} variant="ghost" />
       <Button title="Terms" onPress={() => Linking.openURL(LEGAL.terms)} variant="ghost" />
       <Button title="Privacy policy" onPress={() => Linking.openURL(LEGAL.privacy)} variant="ghost" />
       <Button title="Contact support" onPress={() => Linking.openURL(LEGAL.support)} variant="ghost" />

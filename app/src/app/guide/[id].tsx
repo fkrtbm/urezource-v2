@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth";
 import type { Guide } from "@/lib/guides";
 import { buyProduct, purchasesSupported } from "@/lib/purchases";
 import { money } from "@/lib/format";
+import { ReportBlock } from "@/components/ReportBlock";
 import { Badge, Button, Card, ErrorText, H1, P, Screen } from "@/components/ui";
 import { colors } from "@/theme";
 
@@ -98,6 +99,10 @@ export default function GuideScreen() {
       <ErrorText>{error}</ErrorText>
       {note ? <P muted>{note}</P> : null}
       {!g.locked && <Button title={saved ? "Saved" : "Save for later"} onPress={bookmark} variant="ghost" />}
+
+      {user && user.id !== g.author_id && (
+        <ReportBlock targetType="guide" targetId={g.id} subjectUserId={g.author_id} />
+      )}
     </Screen>
   );
 }

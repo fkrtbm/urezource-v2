@@ -2,14 +2,17 @@ import React, { useEffect, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ActivityIndicator, Text, View } from "react-native";
 import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import type { Listing, Quote } from "@/lib/types";
 import { isDate, localToIso, money } from "@/lib/format";
+import { ReportBlock } from "@/components/ReportBlock";
 import { Badge, Button, Card, Chip, ErrorText, Field, H1, P, Screen } from "@/components/ui";
 import { colors } from "@/theme";
 
 export default function ListingDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { user } = useAuth();
   const [listing, setListing] = useState<Listing | null>(null);
   const [tier, setTier] = useState<string>("");
   const [when, setWhen] = useState("");        // services: 2027-01-15 14:00
@@ -114,6 +117,10 @@ export default function ListingDetail() {
           <Button title="See total" onPress={getQuote} loading={busy && !quote} disabled={!ready} variant="ghost" />
           <Button title="Send request" onPress={request} loading={busy && !!quote} disabled={!ready || !quote} />
         </View>
+      )}
+
+      {user && user.id !== listing.provider_id && (
+        <ReportBlock targetType="listing" targetId={listing.id} subjectUserId={listing.provider_id} />
       )}
     </Screen>
   );
