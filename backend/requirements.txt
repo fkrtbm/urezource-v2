@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+motor
+pymongo
+pydantic[email]
+python-dotenv
+python-multipart
+PyJWT[crypto]
+pwdlib[argon2]
+httpx
+stripe
+twilio
+boto3
+openai
+pytest

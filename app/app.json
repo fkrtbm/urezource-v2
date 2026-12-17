@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "uRezource",
+    "slug": "urezource",
+    "scheme": "urezource",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "ca.urezource.app",
+      "appleTeamId": "RKZ6ZKM224",
+      "supportsTablet": false,
+      "usesAppleSignIn": true,
+      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
+    },
+    "android": { "package": "ca.urezource.app" },
+    "web": { "bundler": "metro", "output": "single" },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-apple-authentication",
+      "expo-notifications",
+      ["@stripe/stripe-react-native", { "merchantIdentifier": "merchant.ca.urezource", "enableGooglePay": true }]
+    ]
+  }
+}
