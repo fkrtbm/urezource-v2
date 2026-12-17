@@ -65,6 +65,16 @@ export default function ListingDetail() {
     }
   }
 
+  async function messageSeller() {
+    setError("");
+    try {
+      const c = await api<{ id: string }>("/conversations", { body: { recipient_id: listing!.provider_id } });
+      router.push({ pathname: "/conversation/[id]", params: { id: c.id } });
+    } catch (e: any) {
+      setError(e.message);
+    }
+  }
+
   return (
     <Screen scroll>
       <View style={{ flexDirection: "row", marginBottom: 8 }}>
@@ -78,6 +88,7 @@ export default function ListingDetail() {
       <P>{listing.description}</P>
       {listing.location ? <P muted>Where: {listing.location}</P> : null}
       <P muted>Cancellation: {listing.cancellation_policy ?? "flexible"}</P>
+      {user && user.id !== listing.provider_id && <Button title="Message seller" onPress={messageSeller} variant="ghost" />}
 
       {done ? (
         <Card>

@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from core import db, CORS_ORIGINS
-from routes import auth, verify, iap, guides, catalog, listings, bookings, payouts, stripe_webhooks, uploads, safety
+from routes import auth, verify, iap, guides, catalog, listings, bookings, payouts, stripe_webhooks, uploads, safety, messages, notifications
 
 
 async def _indexes() -> None:
@@ -15,6 +15,7 @@ async def _indexes() -> None:
     await db.users.create_index("stripe_account_id", sparse=True)
     await db.password_resets.create_index("token_hash")
     await db.push_tokens.create_index("user_id")
+    await db.push_tokens.create_index("token", unique=True)
     await db.signup_codes.create_index("user_id", unique=True)
     await db.institutions.create_index("name", unique=True)
     await db.categories.create_index("slug", unique=True)
@@ -34,6 +35,10 @@ async def _indexes() -> None:
     await db.bookings.create_index("charge_id", sparse=True)
     await db.blocks.create_index([("blocker_id", 1), ("blocked_id", 1)], unique=True)
     await db.reports.create_index([("status", 1), ("created_at", 1)])
+    await db.conversations.create_index("pair_key", unique=True)
+    await db.conversations.create_index([("participant_ids", 1), ("last_at", -1)])
+    await db.messages.create_index([("conversation_id", 1), ("created_at", -1)])
+    await db.notifications.create_index([("user_id", 1), ("created_at", -1)])
 
 
 @asynccontextmanager
@@ -47,7 +52,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="uRezource API", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
-for r in (auth, verify, iap, guides, catalog, listings, bookings, payouts, stripe_webhooks, uploads, safety):
+for r in (auth, verify, iap, guides, catalog, listings, bookings, payouts, stripe_webhooks, uploads, safety, messages, notifications):
     app.include_router(r.router, prefix="/api")
 
 

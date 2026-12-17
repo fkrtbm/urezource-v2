@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { api, setAuthToken, setUnauthorizedHandler } from "./api";
 import { readToken, writeToken } from "./storage";
 import { loginPurchases, logoutPurchases } from "./purchases";
+import { unregisterPush } from "./push";
 import type { User } from "./types";
 
 type AuthResponse = { access_token: string; user: User };
@@ -26,6 +27,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const clear = useCallback(async () => {
+    await unregisterPush().catch(() => {});   // needs the token, so it runs first
     setAuthToken(null);
     await writeToken(null);
     void logoutPurchases();
