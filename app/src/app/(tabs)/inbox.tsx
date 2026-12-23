@@ -65,7 +65,7 @@ export default function Inbox() {
         <FlatList
           data={notifs.items}
           keyExtractor={(n) => n.id}
-          ListHeaderComponent={notifs.unread > 0 ? <Button title="Mark all as read" onPress={readAll} variant="ghost" /> : null}
+          ListHeaderComponent={notifs.unread > 0 ? <Button title="Mark all as read" onPress={readAll} variant="ghost" /> : undefined}
           ListEmptyComponent={<P muted>You're all caught up.</P>}
           renderItem={({ item }) => (
             <Card onPress={() => open(item)}>
