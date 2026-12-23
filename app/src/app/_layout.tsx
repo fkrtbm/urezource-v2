@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { Stack, useRouter } from "expo-router";
+import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ActivityIndicator } from "react-native";
 import { AuthProvider, useAuth } from "@/lib/auth";
@@ -14,6 +14,7 @@ const titled = (title: string) => ({ ...detailOptions, title });
 function Gate() {
   const { user, loading, needsVerification } = useAuth();
   const router = useRouter();
+  const segments = useSegments() as string[];
   const ready = !!user && !needsVerification;
   const signedIn = !!user;
   const stage = !signedIn ? "out" : needsVerification ? "verify" : "in";
@@ -27,17 +28,18 @@ function Gate() {
     });
   }, [ready, router]);
 
-  // Send the user to the right screen when their auth state changes (e.g. right after signup).
-  // The first resolved state is skipped so deep links keep working.
+  // Route the user to the right screen on first launch and whenever auth state changes.
+  // A password-reset deep link is left alone on first launch.
   useEffect(() => {
     if (loading) return;
     const prev = prevStage.current;
     prevStage.current = stage;
-    if (prev === null || prev === stage) return;
+    if (prev === stage) return;
+    if (prev === null && (stage === "in" || segments[0] === "reset-password")) return;
     if (stage === "out") router.replace("/login" as any);
     else if (stage === "verify") router.replace("/verify" as any);
     else router.replace("/(tabs)" as any);
-  }, [loading, stage, router]);
+  }, [loading, stage, router, segments]);
 
   if (loading) return <Center><ActivityIndicator color={colors.accent} /></Center>;
   return (
