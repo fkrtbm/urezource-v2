@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ActivityIndicator } from "react-native";
@@ -15,6 +15,9 @@ function Gate() {
   const { user, loading, needsVerification } = useAuth();
   const router = useRouter();
   const ready = !!user && !needsVerification;
+  const signedIn = !!user;
+  const stage = !signedIn ? "out" : needsVerification ? "verify" : "in";
+  const prevStage = useRef<string | null>(null);
 
   useEffect(() => {
     if (!ready) return;
@@ -24,13 +27,21 @@ function Gate() {
     });
   }, [ready, router]);
 
+  // Send the user to the right screen when their auth state changes (e.g. right after signup).
+  // The first resolved state is skipped so deep links keep working.
+  useEffect(() => {
+    if (loading) return;
+    const prev = prevStage.current;
+    prevStage.current = stage;
+    if (prev === null || prev === stage) return;
+    if (stage === "out") router.replace("/login" as any);
+    else if (stage === "verify") router.replace("/verify" as any);
+    else router.replace("/(tabs)" as any);
+  }, [loading, stage, router]);
+
   if (loading) return <Center><ActivityIndicator color={colors.accent} /></Center>;
-  const signedIn = !!user;
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-      <Stack.Screen name="reset-password" />
-      <Stack.Screen name="terms" options={titled("Terms of Use")} />
-      <Stack.Screen name="privacy" options={titled("Privacy Policy")} />
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
@@ -60,6 +71,9 @@ function Gate() {
         <Stack.Screen name="admin/schools" options={titled("School verification")} />
         <Stack.Screen name="admin/disputes" options={titled("Disputes")} />
       </Stack.Protected>
+      <Stack.Screen name="reset-password" />
+      <Stack.Screen name="terms" options={titled("Terms of Use")} />
+      <Stack.Screen name="privacy" options={titled("Privacy Policy")} />
     </Stack>
   );
 }
