@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Text, View } from "react-native";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { Listing, Review } from "@/lib/types";
@@ -8,6 +8,7 @@ import type { Guide } from "@/lib/guides";
 import { money } from "@/lib/format";
 import { ReportBlock } from "@/components/ReportBlock";
 import { Stars } from "@/components/Stars";
+import { OpenClosedSign } from "@/components/OpenClosedSign";
 import { Badge, Button, Card, ErrorText, H1, P, Screen } from "@/components/ui";
 import { colors } from "@/theme";
 
@@ -17,6 +18,8 @@ type Profile = {
   bio?: string;
   offer?: string;
   skills?: string[];
+  website?: string;
+  order_status?: string | null;
   institution_name?: string | null;
   verified_school?: boolean;
   is_pro?: boolean;
@@ -64,6 +67,7 @@ export default function UserProfile() {
   if (!p) return <Screen>{error ? <ErrorText>{error}</ErrorText> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />}</Screen>;
 
   const mine = user?.id === p.id;
+  const site = p.website && /^https?:\/\//i.test(p.website) ? p.website : null;
   return (
     <Screen scroll>
       <View style={{ flexDirection: "row", marginBottom: 8 }}>
@@ -71,11 +75,13 @@ export default function UserProfile() {
         {p.is_pro && <Badge label="Pro" />}
       </View>
       <H1>{p.display_name}</H1>
+      <OpenClosedSign status={p.order_status} />
       {p.institution_name ? <Text style={{ color: colors.muted, marginBottom: 4 }}>{p.institution_name}</Text> : null}
       <Stars avg={p.rating_avg} count={p.rating_count} />
       {p.offer ? <P>{p.offer}</P> : null}
       {p.bio ? <P muted>{p.bio}</P> : null}
       {!!p.skills?.length && <P muted>Skills: {p.skills.join(", ")}</P>}
+      {site ? <Button title="Visit website" onPress={() => Linking.openURL(site)} variant="ghost" /> : null}
 
       <ErrorText>{error}</ErrorText>
       {mine ? (
