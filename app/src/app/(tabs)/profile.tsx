@@ -61,6 +61,7 @@ export default function Profile() {
       <Stars avg={user.rating_avg} count={user.rating_count} />
       <Button title="View my public profile" onPress={() => router.push({ pathname: "/user/[id]", params: { id: user.id } })} variant="ghost" />
       <Button title="Edit profile" onPress={() => router.push("/edit-profile")} variant="ghost" />
+      <Button title="Security (2-step sign-in)" onPress={() => router.push("/security" as any)} variant="ghost" />
       <Button title="Favorites" onPress={() => router.push("/favorites")} variant="ghost" />
 
       <Card>

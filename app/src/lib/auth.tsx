@@ -6,12 +6,17 @@ import { unregisterPush } from "./push";
 import type { User } from "./types";
 
 type AuthResponse = { access_token: string; user: User };
+type MfaResponse = { mfa_required: true; challenge_id: string; methods: string[] };
+type MfaChallenge = { challengeId: string; methods: string[] };
 
 type Ctx = {
   user: User | null;
   loading: boolean;
   needsVerification: boolean;
+  pendingMfa: MfaChallenge | null;
   signIn: (email: string, password: string) => Promise<void>;
+  completeMfa: (method: string, code: string) => Promise<void>;
+  cancelMfa: () => void;
   signUp: (p: { email: string; password: string; display_name: string }) => Promise<void>;
   applyAuth: (r: AuthResponse) => Promise<void>;
   setUser: (u: User) => void;
@@ -25,12 +30,14 @@ const AuthContext = createContext<Ctx | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [pendingMfa, setPendingMfa] = useState<MfaChallenge | null>(null);
 
   const clear = useCallback(async () => {
     await unregisterPush().catch(() => {});   // needs the token, so it runs first
     setAuthToken(null);
     await writeToken(null);
     void logoutPurchases();
+    setPendingMfa(null);
     setUser(null);
   }, []);
 
@@ -67,7 +74,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     user,
     loading,
     needsVerification: !!user && user.role !== "admin" && !user.contact_verified,
-    signIn: async (email, password) => applyAuth(await api<AuthResponse>("/auth/login", { body: { email, password } })),
+    pendingMfa,
+    signIn: async (email, password) => {
+      const r = await api<AuthResponse | MfaResponse>("/auth/login", { body: { email, password } });
+      if ("mfa_required" in r) {
+        setPendingMfa({ challengeId: r.challenge_id, methods: r.methods });
+        return;
+      }
+      await applyAuth(r);
+    },
+    completeMfa: async (method, code) => {
+      if (!pendingMfa) return;
+      const r = await api<AuthResponse>("/auth/2fa/verify", { body: { challenge_id: pendingMfa.challengeId, method, code } });
+      setPendingMfa(null);
+      await applyAuth(r);
+    },
+    cancelMfa: () => setPendingMfa(null),
     signUp: async (p) => applyAuth(await api<AuthResponse>("/auth/signup", { body: { ...p, age_confirmed: true } })),
     applyAuth,
     setUser,
@@ -81,7 +103,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await api("/auth/me", { method: "DELETE", body: { password } });
       await clear();
     },
-  }), [user, loading, applyAuth, clear]);
+  }), [user, loading, pendingMfa, applyAuth, clear]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
