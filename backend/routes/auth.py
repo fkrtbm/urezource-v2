@@ -59,7 +59,10 @@ async def signup(body: SignupIn):
 
 @router.post("/login")
 async def login(body: LoginIn, request: Request):
-    """10 FAILED attempts per IP+email per 5 minutes; successful logins don't count."""
+    """10 FAILED attempts per IP+email per 5 minutes; successful logins don't count.
+
+    If the user turned on two-factor sign-in, the password alone does not sign them in: they get a challenge
+    and finish at /auth/2fa/verify."""
     email = body.email.lower().strip()
     key = client_key(request, email)
     rl_check(key, 10, 300)
@@ -68,6 +71,9 @@ async def login(body: LoginIn, request: Request):
     if not user or not user.get("hashed_password") or not pw.verify(body.password, user["hashed_password"]):
         rl_hit(key)
         raise HTTPException(401, "Incorrect email or password")
+    if user.get("twofa_enabled") and user.get("twofa_methods"):
+        from routes.twofa import start_challenge  # imported here: twofa imports this module
+        return await start_challenge(user)
     return _auth_response(user)
 
 

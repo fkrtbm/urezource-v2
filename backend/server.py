@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from core import db, CORS_ORIGINS
 from routes import (
-    auth, verify, iap, guides, catalog, listings, bookings, payouts, stripe_webhooks, uploads, safety, messages,
+    auth, twofa, verify, iap, guides, catalog, listings, bookings, payouts, stripe_webhooks, uploads, safety, messages,
     notifications, reviews, profiles, admin, author_payouts, web_checkout,
 )
 
@@ -18,6 +18,8 @@ async def _indexes() -> None:
     await db.users.create_index("stripe_account_id", sparse=True)
     await db.users.create_index("stripe_customer_id", sparse=True)
     await db.password_resets.create_index("token_hash")
+    await db.twofa_challenges.create_index("id", unique=True)
+    await db.twofa_challenges.create_index("expires_at", expireAfterSeconds=0)
     await db.push_tokens.create_index("user_id")
     await db.push_tokens.create_index("token", unique=True)
     await db.signup_codes.create_index("user_id", unique=True)
@@ -61,7 +63,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="uRezource API", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
-for r in (auth, verify, iap, guides, catalog, listings, bookings, payouts, stripe_webhooks, uploads, safety, messages,
+for r in (auth, twofa, verify, iap, guides, catalog, listings, bookings, payouts, stripe_webhooks, uploads, safety, messages,
           notifications, reviews, profiles, admin, author_payouts, web_checkout):
     app.include_router(r.router, prefix="/api")
 
