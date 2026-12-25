@@ -1,21 +1,30 @@
-import { Tabs } from "expo-router";
-import { colors } from "@/theme";
+import { NativeTabs } from "expo-router/native-tabs";
+import { colors, tint } from "@/theme";
 
+// Native tabs: on iOS 26 the system draws this bar as floating Liquid Glass and can shrink it while scrolling.
 export default function TabsLayout() {
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.accent,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.border },
-      }}
-    >
-      <Tabs.Screen name="index" options={{ title: "Browse" }} />
-      <Tabs.Screen name="guides" options={{ title: "Guides" }} />
-      <Tabs.Screen name="bookings" options={{ title: "Bookings" }} />
-      <Tabs.Screen name="inbox" options={{ title: "Inbox" }} />
-      <Tabs.Screen name="profile" options={{ title: "Profile" }} />
-    </Tabs>
+    <NativeTabs minimizeBehavior="onScrollDown" tintColor={colors.accent}>
+      <NativeTabs.Trigger name="index">
+        <NativeTabs.Trigger.Label>Browse</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "magnifyingglass", selected: "magnifyingglass" }} md="search" selectedColor={tint.browse} />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="guides">
+        <NativeTabs.Trigger.Label>Guides</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "book", selected: "book.fill" }} md="menu_book" selectedColor={tint.guides} />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="bookings">
+        <NativeTabs.Trigger.Label>Bookings</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "calendar", selected: "calendar" }} md="event" selectedColor={tint.bookings} />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="inbox">
+        <NativeTabs.Trigger.Label>Inbox</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "bubble.left", selected: "bubble.left.fill" }} md="chat" selectedColor={tint.inbox} />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="profile">
+        <NativeTabs.Trigger.Label>Profile</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: "person.crop.circle", selected: "person.crop.circle.fill" }} md="person" selectedColor={tint.profile} />
+      </NativeTabs.Trigger>
+    </NativeTabs>
   );
 }

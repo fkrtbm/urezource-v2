@@ -6,7 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { LEGAL } from "@/lib/config";
 import { Badge, Button, Card, ErrorText, Field, H1, P, Screen } from "@/components/ui";
 import { Stars } from "@/components/Stars";
-import { colors } from "@/theme";
+import { colors, tint } from "@/theme";
 
 type Payouts = { connected: boolean; payouts_enabled: boolean; requirements_due: string[] };
 
@@ -69,24 +69,24 @@ export default function Profile() {
       <P muted>{user.email}</P>
       {user.institution_name ? <P muted>{user.institution_name}</P> : null}
       <Stars avg={user.rating_avg} count={user.rating_count} />
-      <Button title="View my public profile" onPress={() => router.push({ pathname: "/user/[id]", params: { id: user.id } })} variant="ghost" />
-      <Button title="Edit profile" onPress={() => router.push("/edit-profile")} variant="ghost" />
-      <Button title="Security (2-step sign-in)" onPress={() => router.push("/security" as any)} variant="ghost" />
-      <Button title="Favorites" onPress={() => router.push("/favorites")} variant="ghost" />
+      <Button title="View my public profile" icon="person-circle-outline" iconColor={tint.profile} onPress={() => router.push({ pathname: "/user/[id]", params: { id: user.id } })} variant="ghost" />
+      <Button title="Edit profile" icon="create-outline" iconColor={tint.bookings} onPress={() => router.push("/edit-profile")} variant="ghost" />
+      <Button title="Security (2-step sign-in)" icon="shield-checkmark-outline" iconColor={tint.browse} onPress={() => router.push("/security" as any)} variant="ghost" />
+      <Button title="Favorites" icon="heart-outline" iconColor={tint.inbox} onPress={() => router.push("/favorites")} variant="ghost" />
 
       <Card>
         <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16, marginBottom: 4 }}>Sell on uRezource</Text>
-        <Button title="Create a listing" onPress={() => router.push("/listing/new")} />
-        <Button title="My listings" onPress={() => router.push("/my-listings")} variant="ghost" />
-        <Button title="Write a guide" onPress={() => router.push("/guide/new")} variant="ghost" />
-        <Button title="My guides" onPress={() => router.push("/my-guides")} variant="ghost" />
-        <Button title="Guide earnings" onPress={() => router.push("/earnings")} variant="ghost" />
+        <Button title="Create a listing" icon="add-circle" onPress={() => router.push("/listing/new")} />
+        <Button title="My listings" icon="pricetags-outline" iconColor={tint.browse} onPress={() => router.push("/my-listings")} variant="ghost" />
+        <Button title="Write a guide" icon="pencil-outline" iconColor={tint.guides} onPress={() => router.push("/guide/new")} variant="ghost" />
+        <Button title="My guides" icon="library-outline" iconColor={tint.guides} onPress={() => router.push("/my-guides")} variant="ghost" />
+        <Button title="Guide earnings" icon="cash-outline" iconColor={tint.bookings} onPress={() => router.push("/earnings")} variant="ghost" />
       </Card>
 
       <Card>
         <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16, marginBottom: 4 }}>uRezource Pro</Text>
         <P muted>{isPro ? "You're a Pro member." : "A lower seller fee and the Pro guide library."}</P>
-        <Button title={isPro ? "Manage Pro" : "See Pro"} onPress={() => router.push("/pro")} variant={isPro ? "ghost" : "primary"} />
+        <Button title={isPro ? "Manage Pro" : "See Pro"} icon="star" iconColor={isPro ? tint.bookings : undefined} onPress={() => router.push("/pro")} variant={isPro ? "ghost" : "primary"} />
       </Card>
 
       <Card>
@@ -94,17 +94,17 @@ export default function Profile() {
         {payouts?.payouts_enabled ? (
           <>
             <P muted>Payouts are on. Your earnings go to your bank through Stripe.</P>
-            <Button title="Open Stripe dashboard" onPress={() => openStripe("/payouts/dashboard-link")} loading={busy} variant="ghost" />
+            <Button title="Open Stripe dashboard" icon="card-outline" iconColor={tint.guides} onPress={() => openStripe("/payouts/dashboard-link")} loading={busy} variant="ghost" />
           </>
         ) : payouts?.connected ? (
           <>
             <P muted>Almost there. Stripe still needs a few details before you can be paid.</P>
-            <Button title="Finish payout setup" onPress={() => openStripe("/payouts/onboard", "POST")} loading={busy} />
+            <Button title="Finish payout setup" icon="card" onPress={() => openStripe("/payouts/onboard", "POST")} loading={busy} />
           </>
         ) : (
           <>
             <P muted>Add your bank details through Stripe to get paid for services and rentals.</P>
-            <Button title="Set up payouts" onPress={() => openStripe("/payouts/onboard", "POST")} loading={busy} />
+            <Button title="Set up payouts" icon="card" onPress={() => openStripe("/payouts/onboard", "POST")} loading={busy} />
           </>
         )}
       </Card>
@@ -112,16 +112,16 @@ export default function Profile() {
       {user.role === "admin" && (
         <Card>
           <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16, marginBottom: 4 }}>Admin</Text>
-          <Button title="Admin tools" onPress={() => router.push("/admin")} variant="ghost" />
+          <Button title="Admin tools" icon="construct-outline" iconColor={tint.bookings} onPress={() => router.push("/admin")} variant="ghost" />
         </Card>
       )}
 
       <ErrorText>{error}</ErrorText>
-      <Button title="Blocked users" onPress={() => router.push("/blocked-users")} variant="ghost" />
-      <Button title="Terms" onPress={() => Linking.openURL(LEGAL.terms)} variant="ghost" />
-      <Button title="Privacy policy" onPress={() => Linking.openURL(LEGAL.privacy)} variant="ghost" />
-      <Button title="Contact support" onPress={() => Linking.openURL(LEGAL.support)} variant="ghost" />
-      <Button title="Log out" onPress={signOut} variant="ghost" />
+      <Button title="Blocked users" icon="ban-outline" iconColor={tint.danger} onPress={() => router.push("/blocked-users")} variant="ghost" />
+      <Button title="Terms" icon="document-text-outline" iconColor={tint.guides} onPress={() => Linking.openURL(LEGAL.terms)} variant="ghost" />
+      <Button title="Privacy policy" icon="lock-closed-outline" iconColor={tint.guides} onPress={() => Linking.openURL(LEGAL.privacy)} variant="ghost" />
+      <Button title="Contact support" icon="mail-outline" iconColor={tint.inbox} onPress={() => Linking.openURL(LEGAL.support)} variant="ghost" />
+      <Button title="Log out" icon="log-out-outline" onPress={signOut} variant="ghost" />
 
       <View style={{ marginTop: 28 }}>
         {confirmDelete ? (
