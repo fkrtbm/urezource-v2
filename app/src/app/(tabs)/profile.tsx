@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "expo-router";
-import { Linking, Text, View } from "react-native";
+import { AppState, Linking, Text, View } from "react-native";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { LEGAL } from "@/lib/config";
@@ -9,6 +9,10 @@ import { Stars } from "@/components/Stars";
 import { colors } from "@/theme";
 
 type Payouts = { connected: boolean; payouts_enabled: boolean; requirements_due: string[] };
+
+function friendly(message: string): string {
+  return /not available yet/i.test(message) ? "Payouts aren't open yet. We'll let you know when they are." : message;
+}
 
 export default function Profile() {
   const router = useRouter();
@@ -19,18 +23,24 @@ export default function Profile() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [password, setPassword] = useState("");
 
-  useEffect(() => {
+  const loadPayouts = useCallback(() => {
     api<Payouts>("/payouts/status").then(setPayouts).catch(() => {});
   }, []);
 
-  async function setupPayouts() {
+  useEffect(() => {
+    loadPayouts();
+    const sub = AppState.addEventListener("change", (s) => { if (s === "active") loadPayouts(); });
+    return () => sub.remove();
+  }, [loadPayouts]);
+
+  async function openStripe(path: string, method?: "POST") {
     setError("");
     setBusy(true);
     try {
-      const { url } = await api<{ url: string }>("/payouts/onboard", { method: "POST", body: {} });
+      const { url } = await api<{ url: string }>(path, method ? { method, body: {} } : undefined);
       await Linking.openURL(url);
     } catch (e: any) {
-      setError(e.message);
+      setError(friendly(e.message));
     } finally {
       setBusy(false);
     }
@@ -82,11 +92,19 @@ export default function Profile() {
       <Card>
         <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16, marginBottom: 4 }}>Get paid</Text>
         {payouts?.payouts_enabled ? (
-          <P muted>Your payouts are set up. Earnings go to your bank through Stripe.</P>
+          <>
+            <P muted>Payouts are on. Your earnings go to your bank through Stripe.</P>
+            <Button title="Open Stripe dashboard" onPress={() => openStripe("/payouts/dashboard-link")} loading={busy} variant="ghost" />
+          </>
+        ) : payouts?.connected ? (
+          <>
+            <P muted>Almost there. Stripe still needs a few details before you can be paid.</P>
+            <Button title="Finish payout setup" onPress={() => openStripe("/payouts/onboard", "POST")} loading={busy} />
+          </>
         ) : (
           <>
-            <P muted>Connect a bank account with Stripe to sell services and rentals.</P>
-            <Button title={payouts?.connected ? "Finish payout setup" : "Set up payouts"} onPress={setupPayouts} loading={busy} />
+            <P muted>Add your bank details through Stripe to get paid for services and rentals.</P>
+            <Button title="Set up payouts" onPress={() => openStripe("/payouts/onboard", "POST")} loading={busy} />
           </>
         )}
       </Card>
