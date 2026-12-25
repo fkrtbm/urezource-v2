@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from core import db, CORS_ORIGINS
 from routes import (
-    auth, twofa, verify, iap, guides, catalog, listings, bookings, payouts, stripe_webhooks, uploads, safety, messages,
+    auth, signup, twofa, verify, iap, guides, catalog, listings, bookings, payouts, stripe_webhooks, uploads, safety, messages,
     notifications, reviews, profiles, admin, author_payouts, web_checkout,
 )
 
@@ -63,7 +63,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="uRezource API", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
-for r in (auth, twofa, verify, iap, guides, catalog, listings, bookings, payouts, stripe_webhooks, uploads, safety, messages,
+for r in (auth, signup, twofa, verify, iap, guides, catalog, listings, bookings, payouts, stripe_webhooks, uploads, safety, messages,
           notifications, reviews, profiles, admin, author_payouts, web_checkout):
     app.include_router(r.router, prefix="/api")
 

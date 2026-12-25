@@ -16,7 +16,18 @@ export default function Verify() {
 
   useEffect(() => {
     api<Status>("/auth/verify/status")
-      .then((s) => { setEmail(s.school_email); setSent(s.code_sent); })
+      .then(async (s) => {
+        setEmail(s.school_email);
+        setSent(s.code_sent);
+        if (!s.code_sent && s.school_email) {
+          try {
+            await api("/auth/verify/start", { body: { school_email: s.school_email } });
+            setSent(true);
+          } catch {
+            // The button below still lets the user pick another email or try again.
+          }
+        }
+      })
       .catch(() => {});
   }, []);
 
@@ -48,7 +59,7 @@ export default function Verify() {
   return (
     <Screen scroll>
       <H1>Verify your school email</H1>
-      <P muted>We'll email a 6-digit code to your school address. It expires in 15 minutes.</P>
+      <P muted>{sent ? "We emailed a 6-digit code to your school address. It expires in 15 minutes." : "We'll email a 6-digit code to your school address. It expires in 15 minutes."}</P>
       <Field label="School email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
       <Button title={sent ? "Send a new code" : "Send code"} onPress={send} loading={busy && !code} disabled={!email} variant={sent ? "ghost" : "primary"} />
       {sent && (
