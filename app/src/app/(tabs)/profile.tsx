@@ -59,6 +59,7 @@ export default function Profile() {
       <Button title="View my public profile" icon="person-circle-outline" iconColor={tint.profile} onPress={() => router.push({ pathname: "/user/[id]", params: { id: user.id } })} variant="ghost" />
       <Button title="Edit profile" icon="create-outline" iconColor={tint.bookings} onPress={() => router.push("/edit-profile")} variant="ghost" />
       <Button title="Change school" icon="school-outline" iconColor={tint.browse} onPress={() => router.push("/change-school" as any)} variant="ghost" />
+      <Button title="Availability" icon="calendar-outline" iconColor={tint.bookings} onPress={() => router.push("/availability" as any)} variant="ghost" />
       <Button title="Security (2-step sign-in)" icon="shield-checkmark-outline" iconColor={tint.browse} onPress={() => router.push("/security" as any)} variant="ghost" />
       <Button title="Favorites" icon="heart-outline" iconColor={tint.inbox} onPress={() => router.push("/favorites")} variant="ghost" />
 
