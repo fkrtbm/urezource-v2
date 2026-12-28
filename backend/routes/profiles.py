@@ -5,6 +5,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 
+import campus
 from core import db, now, make_id, get_current_user, get_optional_user, public_user
 from trust import is_blocked_between
 
@@ -22,6 +23,7 @@ async def _visible_user(user_id: str, viewer: Optional[dict]) -> dict:
 async def get_profile(user_id: str, viewer: Optional[dict] = Depends(get_optional_user)):
     u = await _visible_user(user_id, viewer)
     listings = await db.listings.find({"provider_id": user_id, "status": "active"}, {"_id": 0}).sort("created_at", -1).limit(20).to_list(20)
+    listings = campus.redact(viewer, listings)
     guides = await db.guides.find({"author_id": user_id, "status": "published", "sales_paused": {"$ne": True}},
                                   {"_id": 0, "body": 0}).sort("created_at", -1).limit(20).to_list(20)
     for g in guides:

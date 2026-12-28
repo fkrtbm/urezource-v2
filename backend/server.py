@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+import pro_sweep
 from core import db, CORS_ORIGINS
 from routes import (
     auth, signup, twofa, verify, iap, guides, catalog, listings, bookings, payouts, stripe_webhooks, uploads, safety, messages,
@@ -64,9 +65,11 @@ async def lifespan(app: FastAPI):
     await admin.ensure_admin()
     task = asyncio.create_task(bookings.maintenance_loop())   # runs in every instance; claims make repeats harmless
     review_task = asyncio.create_task(reviews.reveal_loop())
+    pro_task = asyncio.create_task(pro_sweep.sweep_loop())
     yield
     task.cancel()
     review_task.cancel()
+    pro_task.cancel()
 
 
 app = FastAPI(title="uRezource API", lifespan=lifespan)
