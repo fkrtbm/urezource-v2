@@ -105,6 +105,16 @@ def price_booking(listing: dict, body: BookingIn) -> dict:
     return out
 
 
+async def _check_slot(provider: dict, listing: dict, priced: dict, start_date: Optional[str], end_date: Optional[str]) -> Optional[int]:
+    """Hours, days off and overlap checks. Returns the service length in minutes (None for rentals)."""
+    minutes = availability.minutes_for(listing) if listing["listing_type"] == "service" else None
+    availability.assert_bookable(provider, listing["listing_type"], priced["start_at"], start_date, end_date,
+                                 minutes or availability.DEFAULT_MINUTES)
+    if minutes:
+        await availability.assert_free(provider["id"], priced["start_at"], minutes)
+    return minutes
+
+
 async def _get_booking(booking_id: str, user: dict, roles=("customer", "provider")) -> dict:
     b = await db.bookings.find_one({"id": booking_id})
     if not b:
@@ -145,6 +155,8 @@ async def quote_booking(listing_id: str, package_tier: Optional[str] = None, sta
                      scheduled_at=scheduled_at)
     priced = price_booking(listing, body)
     provider = await db.users.find_one({"id": listing["provider_id"]})
+    if provider:   # so "See total" already says if the time doesn't fit
+        await _check_slot(provider, listing, priced, start_date, end_date)
     q = fees.quote(priced["price_cents"], listing["listing_type"], is_pro_user(provider), max(0, tip_cents))
     return {**q, "rental_days": priced["rental_days"], "currency": listing.get("currency", "cad")}
 
@@ -169,7 +181,7 @@ async def create_booking(body: BookingIn, user: dict = Depends(get_current_user)
     provider = await db.users.find_one({"id": listing["provider_id"], "status": {"$ne": "deleted"}})
     if not provider:
         raise HTTPException(404, "Listing not found")
-    availability.assert_bookable(provider, listing["listing_type"], priced["start_at"], body.start_date, body.end_date)
+    minutes = await _check_slot(provider, listing, priced, body.start_date, body.end_date)
     if price > 0 and STRIPE_CONFIGURED and not payout_ready(provider):
         raise HTTPException(409, "This seller can't take payments yet")
     q = fees.quote(price, listing["listing_type"], is_pro_user(provider))
@@ -181,7 +193,7 @@ async def create_booking(body: BookingIn, user: dict = Depends(get_current_user)
         "amount_cents": price, **{k: v for k, v in q.items() if k not in ("price_cents",)},
         "package_tier": body.package_tier, "rental_days": priced["rental_days"],
         "scheduled_at": body.scheduled_at, "start_date": body.start_date, "end_date": body.end_date,
-        "start_at": priced["start_at"], "notes": body.notes, "answers": body.answers,
+        "start_at": priced["start_at"], "duration_minutes": minutes, "notes": body.notes, "answers": body.answers,
         "cancellation_policy": listing.get("cancellation_policy") or "flexible",
         "created_at": now(), "expires_at": now() + timedelta(days=rules.REQUEST_EXPIRY_DAYS),
     }
@@ -206,6 +218,9 @@ async def get_booking(booking_id: str, user: dict = Depends(get_current_user)):
 @router.post("/bookings/{booking_id}/accept")
 async def accept_booking(booking_id: str, user: dict = Depends(get_current_user)):
     b = await _get_booking(booking_id, user, roles=("provider",))
+    if b["listing_type"] == "service" and b["status"] == "requested":   # another request may have been accepted meanwhile
+        await availability.assert_free(b["provider_id"], b["start_at"],
+                                       int(b.get("duration_minutes") or availability.DEFAULT_MINUTES), exclude_id=b["id"])
     res = await db.bookings.update_one({"id": b["id"], "status": "requested"}, {"$set": {
         "status": "confirmed", "confirmed_at": now(), "pay_by": now() + timedelta(hours=rules.PAY_WINDOW_HOURS)}})
     if not res.modified_count:
