@@ -19,7 +19,7 @@ router = APIRouter(tags=["calendar"])
 
 LINK_MINUTES = 10
 CALENDAR_STATUSES = ("confirmed", "paid")
-SERVICE_HOURS = 1   # services have no stored length yet, so the event is one hour
+DEFAULT_MINUTES = 60   # bookings made before service length was stored count as one hour
 
 
 def _esc(text: str) -> str:
@@ -45,6 +45,15 @@ def _stamp(dt) -> str:
     return as_utc(dt).astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
 
+def _minutes(b: dict) -> int:
+    """The service length saved on the booking; older bookings without one count as one hour."""
+    try:
+        n = int(b.get("duration_minutes") or DEFAULT_MINUTES)
+    except (TypeError, ValueError):
+        return DEFAULT_MINUTES
+    return n if 15 <= n <= 720 else DEFAULT_MINUTES
+
+
 def build_ics(b: dict, other_name: str, location: Optional[str]) -> str:
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//uRezource//Bookings//EN", "CALSCALE:GREGORIAN",
              "METHOD:PUBLISH", "BEGIN:VEVENT", f"UID:{b['id']}@urezource.ca", f"DTSTAMP:{_stamp(now())}"]
@@ -54,7 +63,7 @@ def build_ics(b: dict, other_name: str, location: Optional[str]) -> str:
         lines += [f"DTSTART;VALUE=DATE:{b['start_date'].replace('-', '')}", f"DTEND;VALUE=DATE:{last_day.strftime('%Y%m%d')}"]
     else:
         start = as_utc(b["start_at"])
-        lines += [f"DTSTART:{_stamp(start)}", f"DTEND:{_stamp(start + timedelta(hours=SERVICE_HOURS))}"]
+        lines += [f"DTSTART:{_stamp(start)}", f"DTEND:{_stamp(start + timedelta(minutes=_minutes(b)))}"]
     desc = f"Booked on uRezource with {other_name}."
     if b.get("notes"):
         desc += f"\nNotes: {b['notes']}"
