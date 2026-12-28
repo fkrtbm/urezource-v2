@@ -47,6 +47,7 @@ class ListingIn(BaseModel):
     availability: Optional[str] = None
     cancellation_policy: Optional[str] = "flexible"
     weekly_availability: Optional[WeeklyAvailability] = None
+    duration_minutes: Optional[int] = Field(default=None, ge=15, le=720)   # services only: how long one booking takes
     packages: List[PackageIn] = Field(default_factory=list, max_length=3)
     questions: List[str] = Field(default_factory=list, max_length=5)
 
@@ -62,6 +63,7 @@ class ListingUpdateIn(BaseModel):
     cancellation_policy: Optional[str] = None
     status: Optional[Literal["active", "paused"]] = None
     weekly_availability: Optional[WeeklyAvailability] = None
+    duration_minutes: Optional[int] = Field(default=None, ge=15, le=720)
     packages: Optional[List[PackageIn]] = Field(default=None, max_length=3)
     questions: Optional[List[str]] = Field(default=None, max_length=5)
 
@@ -206,6 +208,8 @@ async def create_listing(body: ListingIn, user: dict = Depends(get_current_user)
         "status": "active", "rating_avg": 0.0, "rating_count": 0, "created_at": now(),
         "provider_pro": is_pro_user(user), "is_boosted": False, "boosted_until": None,
     }
+    if body.listing_type == "rental":
+        doc["duration_minutes"] = None   # rentals are booked by the day
     doc.update(await moderate_listing(f"{body.title}\n{body.description}", doc["id"], "listing", user["id"]))
     if listing_asks_offapp(f"{body.title}\n{body.description}"):
         doc.update({"status": "held", "held_reason": "off_platform_payment", "offapp_flag": True})
@@ -222,6 +226,8 @@ async def create_listing(body: ListingIn, user: dict = Depends(get_current_user)
 async def update_listing(listing_id: str, body: ListingUpdateIn, user: dict = Depends(get_current_user)):
     listing = await _owned_listing(listing_id, user)
     updates = {k: v for k, v in body.model_dump().items() if v is not None}
+    if listing.get("listing_type") == "rental":
+        updates.pop("duration_minutes", None)   # only services have a length
     await guard_text(user["id"], "listing", updates.get("title"), updates.get("description"))
     if body.photos is not None:
         check_photos(body.photos)
