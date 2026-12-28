@@ -1,12 +1,14 @@
-"""In-app notification inbox and Expo push token registration."""
+"""In-app notification inbox and Expo push token registration. Also mounts the add-to-calendar routes."""
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from core import db, now, get_current_user
+from routes import calendar_feed
 
 router = APIRouter(tags=["notifications"])
+router.include_router(calendar_feed.router)   # mounted here so server.py stays untouched; can move there later
 
 
 class PushIn(BaseModel):

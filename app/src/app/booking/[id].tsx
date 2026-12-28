@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ActivityIndicator, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Text, View } from "react-native";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { API_BASE } from "@/lib/config";
 import type { Booking } from "@/lib/types";
 import { money } from "@/lib/format";
 import { statusLabel, whenText } from "@/lib/bookingText";
@@ -145,6 +146,17 @@ export default function BookingScreen() {
     });
   }
 
+  // The calendar file is fetched by the phone's browser, which can't send our sign-in header, so it gets a 10-minute link.
+  async function addToCalendar() {
+    setError("");
+    try {
+      const { token } = await api<{ token: string }>(`/bookings/${id}/calendar-link`, { method: "POST", body: {} });
+      await Linking.openURL(`${API_BASE}/bookings/${id}/calendar.ics?t=${encodeURIComponent(token)}`);
+    } catch (e: any) {
+      setError(e.message);
+    }
+  }
+
   if (!b || !user) return <Screen>{error ? <ErrorText>{error}</ErrorText> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />}</Screen>;
 
   const asProvider = user.id === b.provider_id;
@@ -161,6 +173,9 @@ export default function BookingScreen() {
       <Text style={{ color: colors.muted, marginBottom: 12 }}>{whenText(b)}</Text>
       {b.notes ? <P muted>Notes: {b.notes}</P> : null}
       <Button title={`Message ${other}`} onPress={messageOther} variant="ghost" />
+      {(st === "confirmed" || st === "paid") && !started && (
+        <Button title="Add to calendar" icon="calendar-outline" onPress={addToCalendar} variant="ghost" />
+      )}
 
       {b.amount_cents > 0 && (
         <Card>
