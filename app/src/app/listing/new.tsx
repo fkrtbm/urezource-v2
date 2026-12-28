@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "expo-router";
 import { Image, Pressable, Text, View } from "react-native";
 import { api } from "@/lib/api";
+import { LENGTHS } from "@/lib/bookingText";
 import { pickAndUploadPhotos } from "@/lib/upload";
 import { Button, Card, Chip, ErrorText, Field, H1, P, Screen } from "@/components/ui";
 import { colors } from "@/theme";
@@ -29,6 +30,7 @@ export default function NewListing() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
+  const [minutes, setMinutes] = useState(60);
   const [location, setLocation] = useState("");
   const [policy, setPolicy] = useState("flexible");
   const [photos, setPhotos] = useState<string[]>([]);
@@ -73,6 +75,7 @@ export default function NewListing() {
           photos,
           location: location.trim() || undefined,
           cancellation_policy: policy,
+          duration_minutes: type === "service" ? minutes : undefined,
         },
       });
       setStatus(created.status);
@@ -117,6 +120,14 @@ export default function NewListing() {
         placeholder="25"
         error={price && !priceOk ? "Enter 0, or at least $1.00" : undefined}
       />
+      {type === "service" && (
+        <>
+          <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 6 }}>How long does it take?</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", marginBottom: 12 }}>
+            {LENGTHS.map(([m, label]) => <Chip key={m} label={label} active={minutes === m} onPress={() => setMinutes(m)} />)}
+          </View>
+        </>
+      )}
       <Field label="Where (optional)" value={location} onChangeText={setLocation} placeholder="Campus library, your place, online..." />
 
       <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 6 }}>Cancellation policy</Text>

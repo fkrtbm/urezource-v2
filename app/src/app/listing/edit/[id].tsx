@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ActivityIndicator } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 import { api } from "@/lib/api";
+import { LENGTHS } from "@/lib/bookingText";
 import type { Listing } from "@/lib/types";
-import { Button, ErrorText, Field, H1, P, Screen } from "@/components/ui";
+import { Button, Chip, ErrorText, Field, H1, P, Screen } from "@/components/ui";
 import { colors } from "@/theme";
 
 export default function EditListing() {
@@ -13,6 +14,8 @@ export default function EditListing() {
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
   const [location, setLocation] = useState("");
+  const [isService, setIsService] = useState(false);
+  const [minutes, setMinutes] = useState(60);
   const [hasPackages, setHasPackages] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
@@ -26,6 +29,8 @@ export default function EditListing() {
         setDescription(l.description);
         setPrice((l.price_cents / 100).toFixed(2));
         setLocation(l.location ?? "");
+        setIsService(l.listing_type === "service");
+        setMinutes(l.duration_minutes ?? 60);
         setHasPackages(!!l.packages?.length);
         setLoaded(true);
       })
@@ -39,7 +44,16 @@ export default function EditListing() {
     setError("");
     setBusy(true);
     try {
-      await api(`/listings/${id}`, { method: "PATCH", body: { title: title.trim(), description: description.trim(), price_cents: cents, location: location.trim() } });
+      await api(`/listings/${id}`, {
+        method: "PATCH",
+        body: {
+          title: title.trim(),
+          description: description.trim(),
+          price_cents: cents,
+          location: location.trim(),
+          duration_minutes: isService ? minutes : undefined,
+        },
+      });
       setSaved(true);
     } catch (e: any) {
       setError(e.message);
@@ -57,6 +71,15 @@ export default function EditListing() {
       <Field label="Description" value={description} onChangeText={setDescription} multiline maxLength={4000} style={{ minHeight: 140, textAlignVertical: "top" }} />
       <Field label="Price (CAD, per day for rentals)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
       {hasPackages && <P muted>This price is the starting price. Package prices can't be changed here yet.</P>}
+      {isService && (
+        <>
+          <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 6 }}>How long does it take?</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", marginBottom: 8 }}>
+            {LENGTHS.map(([m, label]) => <Chip key={m} label={label} active={minutes === m} onPress={() => setMinutes(m)} />)}
+          </View>
+          <P muted>A new length applies to new bookings. Bookings already made keep their length.</P>
+        </>
+      )}
       <Field label="Location" value={location} onChangeText={setLocation} />
       <P muted>Changing the title or description sends the listing through review again. Photos can't be changed here yet.</P>
       <ErrorText>{error}</ErrorText>

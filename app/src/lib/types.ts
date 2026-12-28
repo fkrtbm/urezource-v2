@@ -49,6 +49,7 @@ export type Listing = {
   is_boosted?: boolean;
   location?: string | null;
   cancellation_policy?: string | null;
+  duration_minutes?: number | null;
   packages?: Package[];
   questions?: string[];
 };
@@ -84,6 +85,7 @@ export type Booking = {
   total_cents: number;
   net_cents: number;
   start_at: string;
+  duration_minutes?: number | null;
   start_date?: string | null;
   end_date?: string | null;
   rental_days?: number | null;
