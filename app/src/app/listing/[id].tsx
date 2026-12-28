@@ -4,6 +4,7 @@ import { ActivityIndicator, Text, View } from "react-native";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { Listing, Quote } from "@/lib/types";
+import { durationText } from "@/lib/bookingText";
 import { isDate, localToIso, money } from "@/lib/format";
 import { ReportBlock } from "@/components/ReportBlock";
 import { Stars } from "@/components/Stars";
@@ -127,6 +128,7 @@ export default function ListingDetail() {
       <Stars avg={listing.rating_avg} count={listing.rating_count} />
       <P>{listing.description}</P>
       {listing.location ? <P muted>Where: {listing.location}</P> : null}
+      {!isRental ? <P muted>Takes about {durationText(listing.duration_minutes ?? 60)}</P> : null}
       <P muted>Cancellation: {listing.cancellation_policy ?? "flexible"}</P>
       {isOwner ? (
         <Button title="Edit listing" onPress={() => router.push({ pathname: "/listing/edit/[id]", params: { id: listing.id } })} variant="ghost" />
