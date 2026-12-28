@@ -68,6 +68,7 @@ function Gate() {
         <Stack.Screen name="earnings" options={titled("Earnings")} />
         <Stack.Screen name="edit-profile" options={titled("Edit profile")} />
         <Stack.Screen name="change-school" options={titled("Change school")} />
+        <Stack.Screen name="availability" options={titled("Availability")} />
         <Stack.Screen name="security" options={titled("Security")} />
         <Stack.Screen name="support/index" options={titled("Support")} />
         <Stack.Screen name="support/new" options={titled("New request")} />

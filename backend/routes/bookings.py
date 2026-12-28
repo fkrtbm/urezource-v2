@@ -15,6 +15,7 @@ import stripe
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+import availability
 import campus
 import fees
 import booking_rules as rules
@@ -51,6 +52,12 @@ class ResolveIn(BaseModel):
     action: Literal["release", "refund_full", "refund_partial"]
     refund_cents: Optional[int] = Field(default=None, ge=1)
     note: Optional[str] = Field(default=None, max_length=1000)
+
+
+class AvailabilityIn(BaseModel):
+    tz: str = availability.DEFAULT_TZ
+    weekly: dict = Field(default_factory=dict)
+    days_off: List[str] = Field(default_factory=list, max_length=200)
 
 
 async def _stripe(fn, *args, **kwargs):
@@ -113,6 +120,19 @@ def _link(b: dict) -> str:
     return f"/(app)/booking/{b['id']}"
 
 
+@router.get("/me/availability")
+async def get_availability(user: dict = Depends(get_current_user)):
+    return {**availability.empty(), **(user.get("availability") or {}), "zones": availability.ZONES}
+
+
+@router.put("/me/availability")
+async def set_availability(body: AvailabilityIn, user: dict = Depends(get_current_user)):
+    """Saves weekly hours and days off. An empty schedule means open any time."""
+    av = availability.clean(body.model_dump())
+    await db.users.update_one({"id": user["id"]}, {"$set": {"availability": av}})
+    return {**av, "zones": availability.ZONES}
+
+
 @router.get("/bookings/quote")
 async def quote_booking(listing_id: str, package_tier: Optional[str] = None, start_date: Optional[str] = None,
                         end_date: Optional[str] = None, scheduled_at: Optional[str] = None, tip_cents: int = 0,
@@ -149,6 +169,7 @@ async def create_booking(body: BookingIn, user: dict = Depends(get_current_user)
     provider = await db.users.find_one({"id": listing["provider_id"], "status": {"$ne": "deleted"}})
     if not provider:
         raise HTTPException(404, "Listing not found")
+    availability.assert_bookable(provider, listing["listing_type"], priced["start_at"], body.start_date, body.end_date)
     if price > 0 and STRIPE_CONFIGURED and not payout_ready(provider):
         raise HTTPException(409, "This seller can't take payments yet")
     q = fees.quote(price, listing["listing_type"], is_pro_user(provider))
