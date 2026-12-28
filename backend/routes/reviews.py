@@ -30,7 +30,8 @@ class ReviewIn(BaseModel):
 
 
 def deadline(b: dict) -> Optional[datetime]:
-    start = b.get("completed_at") or b.get("released_at")
+    """14 days from the payout (a booking only becomes completed then); free bookings use the done time."""
+    start = b.get("released_at") or b.get("completed_at")
     return as_utc(start) + WINDOW if start else None
 
 
@@ -68,12 +69,31 @@ async def reveal_due() -> None:
             await reveal(r["booking_id"], force=True)
 
 
+async def remind_due() -> None:
+    """Once per booking, asks each person who hasn't reviewed yet to review the other. Skips late-cancelled bookings."""
+    since = now() - WINDOW
+    q = {"status": "completed", "review_prompted": {"$ne": True}, "cancelled_late": {"$ne": True},
+         "$or": [{"released_at": {"$gte": since}}, {"released_at": {"$exists": False}, "completed_at": {"$gte": since}}]}
+    async for b in db.bookings.find(q, {"_id": 0}).limit(100):
+        claim = await db.bookings.update_one({"id": b["id"], "review_prompted": {"$ne": True}}, {"$set": {"review_prompted": True}})
+        if not claim.modified_count:
+            continue
+        for uid, other in ((b["customer_id"], b["provider_name"]), (b["provider_id"], b["customer_name"])):
+            if await db.reviews.find_one({"booking_id": b["id"], "reviewer_id": uid}):
+                continue
+            await create_notification(
+                user_id=uid, kind="booking", title="How did it go?",
+                body=f"Review {other}. Reviews stay hidden until you've both written one, or after 14 days.",
+                link=f"/(app)/booking/{b['id']}", meta={"booking_id": b["id"]})
+
+
 async def reveal_loop(every_seconds: int = 600) -> None:
     while True:
         try:
+            await remind_due()
             await reveal_due()
         except Exception as e:
-            logger.error(f"review reveal failed: {e}")
+            logger.error(f"review maintenance failed: {e}")
         await asyncio.sleep(every_seconds)
 
 
