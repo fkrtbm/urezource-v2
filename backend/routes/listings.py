@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
+import campus
 from core import (
     db, now, as_utc, make_id, strip_id, get_current_user, get_optional_user, safe_regex, PUBLIC_APP_URL, STRIPE_CONFIGURED,
 )
@@ -136,7 +137,7 @@ async def list_listings(q: str = "", category_slug: str = "", listing_type: str 
     followed: set[str] = set()
     if viewer:
         followed = {f["provider_id"] async for f in db.favorite_providers.find({"user_id": viewer["id"]}, {"_id": 0, "provider_id": 1})}
-    return rank_feed(rows, followed)[:min(limit, 100)]
+    return campus.redact(viewer, rank_feed(rows, followed)[:min(limit, 100)])
 
 
 @router.get("/my/listings")
@@ -152,6 +153,8 @@ async def get_listing(listing_id: str, viewer: Optional[dict] = Depends(get_opti
     is_owner_or_admin = viewer and (viewer["id"] == doc["provider_id"] or viewer.get("role") == "admin")
     if doc.get("status") in ("pending_payouts", "held") and not is_owner_or_admin:
         raise HTTPException(404, "Listing not found")
+    if campus.is_locked(viewer, doc):   # another school's listing without Pro: teaser only
+        return campus.teaser(doc)
     if viewer and viewer["id"] != doc["provider_id"]:  # daily views, for boost results
         await db.listing_views.update_one({"listing_id": listing_id, "day": now().date().isoformat()}, {"$inc": {"views": 1}}, upsert=True)
     p = await db.users.find_one({"id": doc["provider_id"]}, {"_id": 0, "reply_minutes": 1, "reply_count": 1, "order_status": 1})
@@ -180,7 +183,7 @@ async def similar_listings(listing_id: str, limit: int = 8, viewer: Optional[dic
         s += min(len(words & set(l.get("title", "").lower().split())), 3)
         return s + float(l.get("rating_avg") or 0) / 5
     rows.sort(key=score, reverse=True)
-    return rows[:max(1, min(limit, 20))]
+    return campus.redact(viewer, rows[:max(1, min(limit, 20))])
 
 
 @router.post("/listings")
@@ -261,7 +264,8 @@ async def toggle_favorite(listing_id: str, user: dict = Depends(get_current_user
 async def get_favorites(user: dict = Depends(get_current_user)):
     favs = await db.favorites.find({"user_id": user["id"]}, {"_id": 0}).to_list(200)
     ids = [f["listing_id"] for f in favs]
-    return await db.listings.find({"id": {"$in": ids}, "status": "active"}, {"_id": 0}).to_list(200)
+    rows = await db.listings.find({"id": {"$in": ids}, "status": "active"}, {"_id": 0}).to_list(200)
+    return campus.redact(user, rows)
 
 
 @router.get("/favorites/ids")
@@ -279,6 +283,8 @@ async def share_listing_page(listing_id: str):
     desc, title = escape((l.get("description") or "")[:180]), escape(l["title"])
     provider, inst = escape(l.get("provider_name") or ""), escape(l.get("institution_name") or "")
     by = f"by {provider}" + (f" at {inst}" if inst else "")
+    if campus.LOCK_ON and l.get("institution_id"):   # shared pages are public, so they only get the teaser view
+        desc, by = "", f"Student at {inst or 'another school'}"
     deep_link = escape(f"{PUBLIC_APP_URL.rstrip('/')}/listing/{listing_id}", quote=True)
     html = f"""<!doctype html><html><head>
 <meta charset="utf-8">

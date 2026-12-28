@@ -4,7 +4,7 @@ import { AppState, Linking, Text, View } from "react-native";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { LEGAL } from "@/lib/config";
-import { Badge, Button, Card, ErrorText, Field, H1, P, Screen } from "@/components/ui";
+import { Badge, Button, Card, ErrorText, H1, P, Screen } from "@/components/ui";
 import { Stars } from "@/components/Stars";
 import { colors, tint } from "@/theme";
 
@@ -16,12 +16,10 @@ function friendly(message: string): string {
 
 export default function Profile() {
   const router = useRouter();
-  const { user, signOut, deleteAccount } = useAuth();
+  const { user, signOut } = useAuth();
   const [payouts, setPayouts] = useState<Payouts | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [password, setPassword] = useState("");
 
   const loadPayouts = useCallback(() => {
     api<Payouts>("/payouts/status").then(setPayouts).catch(() => {});
@@ -42,17 +40,6 @@ export default function Profile() {
     } catch (e: any) {
       setError(friendly(e.message));
     } finally {
-      setBusy(false);
-    }
-  }
-
-  async function remove() {
-    setError("");
-    setBusy(true);
-    try {
-      await deleteAccount(password);
-    } catch (e: any) {
-      setError(e.message);
       setBusy(false);
     }
   }
@@ -124,17 +111,7 @@ export default function Profile() {
       <Button title="Log out" icon="log-out-outline" onPress={signOut} variant="ghost" />
 
       <View style={{ marginTop: 28 }}>
-        {confirmDelete ? (
-          <Card>
-            <Text style={{ color: colors.text, fontWeight: "700", marginBottom: 6 }}>Delete your account?</Text>
-            <P muted>This removes your profile and listings. Bookings in progress should be finished or cancelled first. It can't be undone.</P>
-            <Field label="Enter your password to confirm" value={password} onChangeText={setPassword} secureTextEntry />
-            <Button title="Delete my account" onPress={remove} loading={busy} disabled={!password} variant="danger" />
-            <Button title="Keep my account" onPress={() => { setConfirmDelete(false); setPassword(""); }} variant="ghost" />
-          </Card>
-        ) : (
-          <Button title="Delete account" onPress={() => setConfirmDelete(true)} variant="ghost" />
-        )}
+        <Button title="Delete account" onPress={() => router.push("/delete-account" as any)} variant="ghost" />
       </View>
     </Screen>
   );

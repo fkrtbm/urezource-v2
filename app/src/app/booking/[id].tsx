@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { ActivityIndicator, Text, View } from "react-native";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import type { Booking, Review } from "@/lib/types";
+import type { Booking } from "@/lib/types";
 import { money } from "@/lib/format";
 import { statusLabel, whenText } from "@/lib/bookingText";
 import PayBooking from "@/components/PayBooking";
@@ -20,6 +20,15 @@ const REASONS: [string, string][] = [
 ];
 
 type PayInfo = { clientSecret: string; publishableKey: string; total: number };
+type ReviewPart = {
+  my_review: { rating: number; comment?: string | null; status: string } | null;
+  they_reviewed: boolean;
+  their_review: { rating: number; comment?: string | null; reviewer_name: string } | null;
+  can_review: boolean;
+  closes_at: string | null;
+};
+
+const starText = (n: number) => "\u2605".repeat(n) + "\u2606".repeat(5 - n);
 
 export default function BookingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -34,7 +43,7 @@ export default function BookingScreen() {
   const [reporting, setReporting] = useState(false);
   const [reason, setReason] = useState("");
   const [note, setNote] = useState("");
-  const [review, setReview] = useState<Review | null | undefined>(undefined);
+  const [part, setPart] = useState<ReviewPart | null | undefined>(undefined);
   const [stars, setStars] = useState(0);
   const [comment, setComment] = useState("");
 
@@ -47,10 +56,11 @@ export default function BookingScreen() {
   useEffect(() => { load().catch((e) => setError(e.message)); }, [load]);
 
   const completed = b?.status === "completed";
-  useEffect(() => {
-    if (!completed) return;
-    api<{ review: Review | null }>(`/bookings/${id}/review`).then((r) => setReview(r.review)).catch(() => setReview(null));
-  }, [completed, id]);
+  const loadReview = useCallback(
+    () => api<ReviewPart>(`/bookings/${id}/review`).then(setPart).catch(() => setPart(null)),
+    [id],
+  );
+  useEffect(() => { if (completed) void loadReview(); }, [completed, loadReview]);
 
   async function act(path: string, body?: object) {
     setError("");
@@ -103,7 +113,10 @@ export default function BookingScreen() {
     setError("");
     setBusy(true);
     try {
-      setReview(await api<Review>(`/bookings/${id}/review`, { body: { rating: stars, comment: comment.trim() || undefined } }));
+      await api(`/bookings/${id}/review`, { body: { rating: stars, comment: comment.trim() || undefined } });
+      setStars(0);
+      setComment("");
+      await loadReview();
     } catch (e: any) {
       setError(e.message);
     } finally {
@@ -241,24 +254,38 @@ export default function BookingScreen() {
       {st === "completed" && <P muted>{asProvider ? `Paid out ${money(b.payout_cents ?? b.net_cents)}.` : "This booking is complete."}</P>}
       {st === "refunded" && <P muted>Refunded {money(b.refunded_cents ?? b.total_cents)}.</P>}
 
-      {/* Reviews */}
-      {completed && review && (
-        <Card>
-          <Text style={{ color: colors.text, fontWeight: "700" }}>
-            {asProvider ? `${review.reviewer_name} rated you` : "Your review"}: {"\u2605".repeat(review.rating)}{"\u2606".repeat(5 - review.rating)}
-          </Text>
-          {review.comment ? <Text style={{ color: colors.text, marginTop: 4 }}>{review.comment}</Text> : null}
-        </Card>
-      )}
-      {completed && review === null && !asProvider && (
-        <Card>
-          <Text style={{ color: colors.text, fontWeight: "700", marginBottom: 8 }}>How was it?</Text>
-          <View style={{ flexDirection: "row", marginBottom: 8 }}>
-            {[1, 2, 3, 4, 5].map((n) => <Chip key={n} label={`${n}\u2605`} active={stars === n} onPress={() => setStars(n)} />)}
-          </View>
-          <Field label="Comment (optional)" value={comment} onChangeText={setComment} multiline maxLength={1000} />
-          <Button title="Submit review" onPress={submitReview} loading={busy} disabled={!stars} />
-        </Card>
+      {/* Reviews: hidden until both sides have written one, or 14 days after completion */}
+      {completed && part && (
+        <>
+          {part.their_review && (
+            <Card>
+              <Text style={{ color: colors.text, fontWeight: "700" }}>{part.their_review.reviewer_name} reviewed you: {starText(part.their_review.rating)}</Text>
+              {part.their_review.comment ? <Text style={{ color: colors.text, marginTop: 4 }}>{part.their_review.comment}</Text> : null}
+            </Card>
+          )}
+          {part.my_review && (
+            <Card>
+              <Text style={{ color: colors.text, fontWeight: "700" }}>Your review: {starText(part.my_review.rating)}</Text>
+              {part.my_review.comment ? <Text style={{ color: colors.text, marginTop: 4 }}>{part.my_review.comment}</Text> : null}
+              {part.my_review.status === "waiting" && (
+                <P muted>{`Only you can see this for now. ${other} will see it, and you'll see theirs, once you've both written one${part.closes_at ? `, or on ${new Date(part.closes_at).toLocaleDateString()}` : ""}.`}</P>
+              )}
+            </Card>
+          )}
+          {part.can_review && (
+            <Card>
+              <Text style={{ color: colors.text, fontWeight: "700", marginBottom: 8 }}>{asProvider ? `How was ${other} as a customer?` : "How was it?"}</Text>
+              {part.they_reviewed && <P muted>{other} has already reviewed you. Write yours to see it.</P>}
+              <View style={{ flexDirection: "row", marginBottom: 8 }}>
+                {[1, 2, 3, 4, 5].map((n) => <Chip key={n} label={`${n}\u2605`} active={stars === n} onPress={() => setStars(n)} />)}
+              </View>
+              <Field label="Comment (optional)" value={comment} onChangeText={setComment} multiline maxLength={1000} />
+              <Button title="Submit review" onPress={submitReview} loading={busy} disabled={!stars} />
+              <P muted>{`Reviews stay hidden until you've both written one${part.closes_at ? `, or until ${new Date(part.closes_at).toLocaleDateString()}` : ""}.`}</P>
+            </Card>
+          )}
+          {!part.can_review && !part.my_review && <P muted>The review window for this booking has closed.</P>}
+        </>
       )}
 
       <ReportBlock targetType="booking" targetId={b.id} subjectUserId={otherId} />

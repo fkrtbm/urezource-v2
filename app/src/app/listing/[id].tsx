@@ -33,6 +33,25 @@ export default function ListingDetail() {
 
   if (!listing) return <Screen>{error ? <ErrorText>{error}</ErrorText> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />}</Screen>;
 
+  // Another school's listing without Pro: the server sends a teaser (no seller, description or location).
+  if ((listing as any).locked) {
+    return (
+      <Screen scroll>
+        <H1>{listing.title}</H1>
+        <Text style={{ color: colors.muted, marginBottom: 4 }}>{listing.provider_name}</Text>
+        <Stars avg={listing.rating_avg} count={listing.rating_count} />
+        <Text style={{ color: colors.accent, fontWeight: "800", fontSize: 18, marginVertical: 8 }}>
+          {money(listing.price_cents)}{listing.listing_type === "rental" && listing.price_cents > 0 ? " / day" : ""}
+        </Text>
+        <Card>
+          <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16, marginBottom: 4 }}>From another school</Text>
+          <P muted>Listings from other schools open with uRezource Pro. Pro members can view and book across every campus.</P>
+          <Button title="See uRezource Pro" icon="star" onPress={() => router.push("/pro")} />
+        </Card>
+      </Screen>
+    );
+  }
+
   const isRental = listing.listing_type === "rental";
   const isOwner = user?.id === listing.provider_id;
   const scheduledIso = localToIso(when);

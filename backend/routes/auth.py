@@ -165,15 +165,9 @@ async def change_password(body: ChangePasswordIn, user: dict = Depends(get_curre
 
 @router.delete("/me")
 async def delete_account(body: DeleteAccountIn, user: dict = Depends(get_current_user)):
-    """Soft-delete: anonymize the account, hide listings, drop tokens and favorites."""
-    if not pw.verify(body.password, user["hashed_password"]):
+    """Checks the password, then deletes the account, or explains what has to settle first (account_deletion.py)."""
+    if not user.get("hashed_password") or not pw.verify(body.password, user["hashed_password"]):
         raise HTTPException(400, "Password is incorrect")
-    uid = user["id"]
-    await db.users.update_one({"id": uid}, {"$set": {
-        "status": "deleted", "deleted_at": now(), "display_name": "Deleted user", "hashed_password": None,
-        "avatar_url": None, "bio": "", "stripe_account_id": None, "auth_providers": [], "password_changed_at": now(),
-    }, "$inc": {"token_version": 1}})
-    await db.listings.update_many({"provider_id": uid}, {"$set": {"status": "deleted"}})
-    for coll in ("favorites", "guide_bookmarks", "push_tokens", "password_resets", "user_sessions"):
-        await db[coll].delete_many({"user_id": uid})
+    from account_deletion import request_deletion  # imported here: it pulls in bookings
+    await request_deletion(user)
     return {"ok": True}
