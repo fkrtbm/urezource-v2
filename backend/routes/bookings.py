@@ -15,9 +15,10 @@ import stripe
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+import campus
 import fees
 import booking_rules as rules
-from core import db, logger, now, as_utc, make_id, strip_id, get_current_user, require_admin, STRIPE_CONFIGURED
+from core import db, logger, now, as_utc, make_id, strip_id, get_current_user, get_optional_user, require_admin, STRIPE_CONFIGURED
 from routes.listings import is_pro_user, payout_ready
 from services import create_notification
 from trust import is_limited, is_blocked_between, guard_text, NEW_MAX_BOOKING_CENTS
@@ -114,10 +115,12 @@ def _link(b: dict) -> str:
 
 @router.get("/bookings/quote")
 async def quote_booking(listing_id: str, package_tier: Optional[str] = None, start_date: Optional[str] = None,
-                        end_date: Optional[str] = None, scheduled_at: Optional[str] = None, tip_cents: int = 0):
+                        end_date: Optional[str] = None, scheduled_at: Optional[str] = None, tip_cents: int = 0,
+                        viewer: Optional[dict] = Depends(get_optional_user)):
     listing = await db.listings.find_one({"id": listing_id, "status": "active"}, {"_id": 0})
     if not listing:
         raise HTTPException(404, "Listing not found")
+    campus.assert_unlocked(viewer, listing)
     body = BookingIn(listing_id=listing_id, package_tier=package_tier, start_date=start_date, end_date=end_date,
                      scheduled_at=scheduled_at)
     priced = price_booking(listing, body)
@@ -133,6 +136,7 @@ async def create_booking(body: BookingIn, user: dict = Depends(get_current_user)
         raise HTTPException(404, "Listing not found")
     if listing["provider_id"] == user["id"]:
         raise HTTPException(400, "You can't book your own listing")
+    campus.assert_unlocked(user, listing)
     if await is_blocked_between(user["id"], listing["provider_id"]):
         raise HTTPException(403, "You can't book this listing")
     await guard_text(user["id"], "booking", body.notes, " ".join(body.answers))
