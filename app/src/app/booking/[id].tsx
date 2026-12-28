@@ -18,6 +18,7 @@ const REASONS: [string, string][] = [
   ["quality", "Quality problem"],
   ["other", "Other"],
 ];
+const REBOOKABLE = ["completed", "refunded", "cancelled", "declined", "expired"];
 
 type PayInfo = { clientSecret: string; publishableKey: string; total: number };
 type ReviewPart = {
@@ -133,6 +134,15 @@ export default function BookingScreen() {
     } catch (e: any) {
       setError(e.message);
     }
+  }
+
+  function bookAgain() {
+    if (!b) return;
+    const tier = (b as Booking & { package_tier?: string | null }).package_tier;
+    router.push({
+      pathname: "/listing/[id]",
+      params: { id: b.listing_id, ...(tier ? { package_tier: tier } : {}), ...(b.notes ? { notes: b.notes } : {}) },
+    });
   }
 
   if (!b || !user) return <Screen>{error ? <ErrorText>{error}</ErrorText> : <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />}</Screen>;
@@ -253,6 +263,11 @@ export default function BookingScreen() {
 
       {st === "completed" && <P muted>{asProvider ? `Paid out ${money(b.payout_cents ?? b.net_cents)}.` : "This booking is complete."}</P>}
       {st === "refunded" && <P muted>Refunded {money(b.refunded_cents ?? b.total_cents)}.</P>}
+
+      {/* Customer: start a new request for the same listing */}
+      {!asProvider && REBOOKABLE.includes(st) && (
+        <Button title="Book again" icon="refresh-outline" onPress={bookAgain} variant="ghost" />
+      )}
 
       {/* Reviews: hidden until both sides have written one, or 14 days after completion */}
       {completed && part && (

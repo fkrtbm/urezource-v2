@@ -11,15 +11,15 @@ import { Badge, Button, Card, Chip, ErrorText, Field, H1, P, Screen } from "@/co
 import { colors } from "@/theme";
 
 export default function ListingDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, package_tier, notes: prefillNotes } = useLocalSearchParams<{ id: string; package_tier?: string; notes?: string }>();
   const router = useRouter();
   const { user } = useAuth();
   const [listing, setListing] = useState<Listing | null>(null);
-  const [tier, setTier] = useState<string>("");
+  const [tier, setTier] = useState<string>(package_tier ?? "");
   const [when, setWhen] = useState("");        // services: 2027-01-15 14:00
   const [start, setStart] = useState("");      // rentals: 2027-01-15
   const [end, setEnd] = useState("");
-  const [notes, setNotes] = useState("");
+  const [notes, setNotes] = useState(prefillNotes ?? "");
   const [quote, setQuote] = useState<Quote | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -27,7 +27,13 @@ export default function ListingDetail() {
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    api<Listing>(`/listings/${id}`).then(setListing).catch((e) => setError(e.message));
+    api<Listing>(`/listings/${id}`)
+      .then((l) => {
+        setListing(l);
+        // A package from an earlier booking may have been removed since.
+        setTier((t) => (t && !l.packages?.some((p) => p.tier === t) ? "" : t));
+      })
+      .catch((e) => setError(e.message));
     api<{ ids: string[] }>("/favorites/ids").then((r) => setSaved(r.ids.includes(id))).catch(() => {});
   }, [id]);
 
