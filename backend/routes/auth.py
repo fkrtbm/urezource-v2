@@ -93,6 +93,8 @@ async def update_me(body: ProfileUpdateIn, user: dict = Depends(get_current_user
             raise HTTPException(400, "You can change your display name once every 30 days")
         updates["name_changed_at"] = now()
     if "institution_id" in updates:
+        if user.get("institution_id") and updates["institution_id"] != user["institution_id"]:
+            raise HTTPException(400, "To change your school, use Profile, then Change school, and confirm a new school email")
         inst = await db.institutions.find_one({"id": updates["institution_id"]})
         if not inst:
             raise HTTPException(404, "Institution not found")
