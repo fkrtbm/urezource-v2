@@ -35,6 +35,7 @@ export default function AdminHome() {
     <Screen scroll>
       <H1>Admin</H1>
       <Card>
+        <Button title="Support requests" onPress={() => router.push("/admin/support" as any)} variant="ghost" />
         <Button title="Reports" onPress={() => router.push("/admin/reports")} variant="ghost" />
         <Button title="School verification" onPress={() => router.push("/admin/schools")} variant="ghost" />
         <Button title="Booking disputes" onPress={() => router.push("/admin/disputes")} variant="ghost" />

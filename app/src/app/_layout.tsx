@@ -69,12 +69,17 @@ function Gate() {
         <Stack.Screen name="edit-profile" options={titled("Edit profile")} />
         <Stack.Screen name="change-school" options={titled("Change school")} />
         <Stack.Screen name="security" options={titled("Security")} />
+        <Stack.Screen name="support/index" options={titled("Support")} />
+        <Stack.Screen name="support/new" options={titled("New request")} />
+        <Stack.Screen name="support/[id]" options={titled("Request")} />
         <Stack.Screen name="delete-account" options={titled("Delete account")} />
         <Stack.Screen name="blocked-users" options={titled("Blocked users")} />
         <Stack.Screen name="admin/index" options={titled("Admin")} />
         <Stack.Screen name="admin/reports" options={titled("Reports")} />
         <Stack.Screen name="admin/schools" options={titled("School verification")} />
         <Stack.Screen name="admin/disputes" options={titled("Disputes")} />
+        <Stack.Screen name="admin/support" options={titled("Support requests")} />
+        <Stack.Screen name="admin/ticket/[id]" options={titled("Request")} />
       </Stack.Protected>
       <Stack.Screen name="reset-password" />
       <Stack.Screen name="terms" options={titled("Terms of Use")} />

@@ -108,7 +108,7 @@ export default function Profile() {
       <Button title="Blocked users" icon="ban-outline" iconColor={tint.danger} onPress={() => router.push("/blocked-users")} variant="ghost" />
       <Button title="Terms" icon="document-text-outline" iconColor={tint.guides} onPress={() => Linking.openURL(LEGAL.terms)} variant="ghost" />
       <Button title="Privacy policy" icon="lock-closed-outline" iconColor={tint.guides} onPress={() => Linking.openURL(LEGAL.privacy)} variant="ghost" />
-      <Button title="Contact support" icon="mail-outline" iconColor={tint.inbox} onPress={() => Linking.openURL(LEGAL.support)} variant="ghost" />
+      <Button title="Contact support" icon="mail-outline" iconColor={tint.inbox} onPress={() => router.push("/support" as any)} variant="ghost" />
       <Button title="Log out" icon="log-out-outline" onPress={signOut} variant="ghost" />
 
       <View style={{ marginTop: 28 }}>

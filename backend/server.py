@@ -9,7 +9,7 @@ import pro_sweep
 from core import db, CORS_ORIGINS
 from routes import (
     auth, signup, twofa, verify, iap, guides, catalog, listings, bookings, payouts, stripe_webhooks, uploads, safety, messages,
-    notifications, reviews, profiles, admin, author_payouts, web_checkout,
+    notifications, reviews, profiles, admin, author_payouts, web_checkout, support,
 )
 
 
@@ -24,6 +24,10 @@ async def _indexes() -> None:
     await db.push_tokens.create_index("user_id")
     await db.push_tokens.create_index("token", unique=True)
     await db.signup_codes.create_index("user_id", unique=True)
+    await db.school_change_codes.create_index("user_id", unique=True)
+    await db.support_tickets.create_index("id", unique=True)
+    await db.support_tickets.create_index([("user_id", 1), ("updated_at", -1)])
+    await db.support_tickets.create_index([("status", 1), ("updated_at", 1)])
     await db.institutions.create_index("name", unique=True)
     await db.categories.create_index("slug", unique=True)
     await db.listings.create_index([("status", 1), ("created_at", -1)])
@@ -75,7 +79,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="uRezource API", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 for r in (auth, signup, twofa, verify, iap, guides, catalog, listings, bookings, payouts, stripe_webhooks, uploads, safety, messages,
-          notifications, reviews, profiles, admin, author_payouts, web_checkout):
+          notifications, reviews, profiles, admin, author_payouts, web_checkout, support):
     app.include_router(r.router, prefix="/api")
 
 
