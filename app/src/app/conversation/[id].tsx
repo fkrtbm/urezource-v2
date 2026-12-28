@@ -7,7 +7,7 @@ import { ReportBlock } from "@/components/ReportBlock";
 import { Button, ErrorText, P } from "@/components/ui";
 import { colors, radius } from "@/theme";
 
-type Msg = { id: string; sender_id: string; text: string; created_at: string };
+type Msg = { id: string; sender_id: string; text: string; created_at: string; auto?: boolean };
 type Data = { messages: Msg[]; other_id: string; other_name: string; blocked: boolean };
 
 export default function Conversation() {
@@ -71,6 +71,7 @@ export default function Conversation() {
               <View style={{ maxWidth: "80%", backgroundColor: mine ? colors.accent : colors.card, borderRadius: radius.input, padding: 10 }}>
                 <Text style={{ color: mine ? "#000" : colors.text }}>{item.text}</Text>
               </View>
+              {item.auto ? <Text style={{ color: colors.muted, fontSize: 11, marginTop: 2 }}>Automatic greeting</Text> : null}
             </View>
           );
         }}
