@@ -17,12 +17,13 @@ function cleanWebsite(raw: string): string | null {
 export default function EditProfile() {
   const router = useRouter();
   const { user, setUser } = useAuth();
-  const ext = user as (User & { order_status?: string | null; website?: string }) | null;
+  const ext = user as (User & { order_status?: string | null; website?: string; auto_greeting?: string }) | null;
   const [name, setName] = useState(user?.display_name ?? "");
   const [offer, setOffer] = useState(user?.offer ?? "");
   const [bio, setBio] = useState(user?.bio ?? "");
   const [skills, setSkills] = useState((user?.skills ?? []).join(", "));
   const [website, setWebsite] = useState(ext?.website ?? "");
+  const [greeting, setGreeting] = useState(ext?.auto_greeting ?? "");
   const [sign, setSign] = useState<Sign>(ext?.order_status === "open" || ext?.order_status === "closed" ? ext.order_status : "off");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -38,6 +39,9 @@ export default function EditProfile() {
     }
     setBusy(true);
     try {
+      if (greeting.trim() !== (ext?.auto_greeting ?? "").trim()) {
+        await api("/me/greeting", { method: "PUT", body: { text: greeting.trim() } });
+      }
       const body: Record<string, unknown> = {
         offer: offer.trim(),
         bio: bio.trim(),
@@ -65,6 +69,8 @@ export default function EditProfile() {
       <Field label="About you" value={bio} onChangeText={setBio} multiline maxLength={500} style={{ minHeight: 100, textAlignVertical: "top" }} />
       <Field label="Skills (up to 5, comma separated)" value={skills} onChangeText={setSkills} autoCapitalize="none" />
       <Field label="Business website (optional)" value={website} onChangeText={setWebsite} autoCapitalize="none" keyboardType="url" maxLength={200} />
+      <Field label="Automatic greeting (optional)" value={greeting} onChangeText={setGreeting} multiline maxLength={300} style={{ minHeight: 80, textAlignVertical: "top" }} />
+      <P muted>Sent once, the first time someone messages you, and marked as an automatic greeting. Leave it empty to turn it off. Keep phone numbers, emails and outside payment apps out of it.</P>
       <P muted>Open / Closed sign</P>
       <P muted>Optional. Shows on your profile so students can see if you're taking orders right now. It's a label only: people can still send requests.</P>
       <Button title="Open" onPress={() => setSign("open")} variant={sign === "open" ? "primary" : "ghost"} />

@@ -1,6 +1,11 @@
-"""Direct messages between two users. One conversation per pair; blocks are enforced on start, list and send."""
+"""Direct messages between two users. One conversation per pair; blocks are enforced on start, list and send.
+
+A user can set an automatic greeting (PUT /me/greeting). The first time someone messages them, and only if they haven't
+written in that conversation yet, the greeting is added once as a message from them, marked auto.
+"""
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -8,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from core import db, now, make_id, get_current_user, rl_check, rl_hit
 from services import create_notification
-from trust import blocked_ids, is_blocked_between, guard_text, listing_asks_offapp, OFFAPP_WARNING
+from trust import blocked_ids, is_blocked_between, guard_text, listing_asks_offapp, offapp_signals, OFFAPP_WARNING
 
 router = APIRouter(tags=["messages"])
 
@@ -19,6 +24,10 @@ class StartIn(BaseModel):
 
 class MessageIn(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
+
+
+class GreetingIn(BaseModel):
+    text: str = Field(default="", max_length=300)
 
 
 def _pair_key(a: str, b: str) -> str:
@@ -41,6 +50,37 @@ async def _load(conv_id: str, uid: str) -> dict:
     if not conv or uid not in conv["participant_ids"]:
         raise HTTPException(404, "Conversation not found")
     return conv
+
+
+async def _maybe_greet(conv: dict, sender_id: str, recipient_id: str, after) -> None:
+    """Adds the recipient's automatic greeting once per conversation, and never after they have written."""
+    if conv.get("greeting_sent"):
+        return
+    rec = await db.users.find_one({"id": recipient_id}, {"_id": 0, "auto_greeting": 1, "status": 1})
+    text = ((rec or {}).get("auto_greeting") or "").strip()
+    if not text or rec.get("status") in ("deleted", "suspended"):
+        return
+    if await db.messages.count_documents({"conversation_id": conv["id"], "sender_id": recipient_id}, limit=1):
+        return
+    claim = await db.conversations.update_one({"id": conv["id"], "greeting_sent": {"$ne": True}},
+                                              {"$set": {"greeting_sent": True}})
+    if claim.modified_count == 0:   # another request got there first
+        return
+    await db.messages.insert_one({"id": make_id(), "conversation_id": conv["id"], "sender_id": recipient_id, "text": text,
+                                  "auto": True, "offapp": False, "created_at": after + timedelta(milliseconds=1)})
+    await db.conversations.update_one({"id": conv["id"]}, {"$inc": {f"unread.{sender_id}": 1}})
+
+
+@router.put("/me/greeting")
+async def set_greeting(body: GreetingIn, user: dict = Depends(get_current_user)):
+    """Saves the automatic greeting. An empty text turns it off."""
+    text = body.text.strip()
+    if text:
+        await guard_text(user["id"], "greeting", text)
+        if offapp_signals(text):
+            raise HTTPException(400, "Keep phone numbers, emails and outside payment apps out of your greeting")
+    await db.users.update_one({"id": user["id"]}, {"$set": {"auto_greeting": text}})
+    return {"auto_greeting": text}
 
 
 @router.post("/conversations")
@@ -106,6 +146,7 @@ async def send_message(conv_id: str, body: MessageIn, user: dict = Depends(get_c
     if int((conv.get("unread") or {}).get(other, 0)) == 0:   # one alert per unread run, not one per message
         await create_notification(user_id=other, kind="message", title=user["display_name"], body=text[:100],
                                   link=f"/conversation/{conv_id}", meta={"conversation_id": conv_id})
+    await _maybe_greet(conv, user["id"], other, ts)
     msg.pop("_id", None)
     if offapp:
         msg["warning"] = OFFAPP_WARNING
