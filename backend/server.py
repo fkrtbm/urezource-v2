@@ -47,8 +47,14 @@ async def _indexes() -> None:
     await db.conversations.create_index([("participant_ids", 1), ("last_at", -1)])
     await db.messages.create_index([("conversation_id", 1), ("created_at", -1)])
     await db.notifications.create_index([("user_id", 1), ("created_at", -1)])
-    await db.reviews.create_index("booking_id", unique=True)
+    try:   # one review per booking became one review per person per booking
+        await db.reviews.drop_index("booking_id_1")
+    except Exception:
+        pass
+    await db.reviews.create_index([("booking_id", 1), ("reviewer_id", 1)], unique=True)
     await db.reviews.create_index([("provider_id", 1), ("created_at", -1)])
+    await db.reviews.create_index([("customer_id", 1), ("created_at", -1)], sparse=True)
+    await db.reviews.create_index([("status", 1), ("created_at", 1)])
 
 
 @asynccontextmanager
@@ -57,8 +63,10 @@ async def lifespan(app: FastAPI):
     await catalog.seed_catalog()
     await admin.ensure_admin()
     task = asyncio.create_task(bookings.maintenance_loop())   # runs in every instance; claims make repeats harmless
+    review_task = asyncio.create_task(reviews.reveal_loop())
     yield
     task.cancel()
+    review_task.cancel()
 
 
 app = FastAPI(title="uRezource API", lifespan=lifespan)

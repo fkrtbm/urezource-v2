@@ -30,18 +30,20 @@ type Profile = {
   guides: Guide[];
 };
 
+type PublicReview = Review & { kind?: "seller" | "customer" };
+
 export default function UserProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { user } = useAuth();
   const [p, setP] = useState<Profile | null>(null);
-  const [reviews, setReviews] = useState<Review[]>([]);
+  const [reviews, setReviews] = useState<PublicReview[]>([]);
   const [fav, setFav] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     api<Profile>(`/users/${id}`).then((x) => { setP(x); setFav(x.favorited); }).catch((e) => setError(e.message));
-    api<Review[]>(`/users/${id}/reviews`).then(setReviews).catch(() => {});
+    api<PublicReview[]>(`/users/${id}/reviews`).then(setReviews).catch(() => {});
   }, [id]);
 
   async function toggleFavorite() {
@@ -117,7 +119,8 @@ export default function UserProfile() {
         <Card key={r.id}>
           <Text style={{ color: colors.text, fontWeight: "700" }}>{"\u2605".repeat(r.rating)}{"\u2606".repeat(5 - r.rating)}  {r.reviewer_name}</Text>
           {r.comment ? <Text style={{ color: colors.text, marginTop: 4 }}>{r.comment}</Text> : null}
-          {r.listing_title ? <Text style={{ color: colors.muted, marginTop: 4, fontSize: 12 }}>{r.listing_title}</Text> : null}
+          {r.kind === "customer" ? <Text style={{ color: colors.muted, marginTop: 4, fontSize: 12 }}>Review from a seller about this person as a customer</Text> : null}
+          {r.kind !== "customer" && r.listing_title ? <Text style={{ color: colors.muted, marginTop: 4, fontSize: 12 }}>{r.listing_title}</Text> : null}
         </Card>
       ))}
 
